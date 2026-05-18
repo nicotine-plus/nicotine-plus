@@ -33,6 +33,12 @@ EVENT_NAMES = {
     "cli-completions",
     "cli-prompt-finished",
 
+    # Plugins
+    "plugin-action-disabled",
+    "plugin-action-enabled",
+    "plugin-loaded",
+    "plugin-unloaded",
+
     # Users
     "admin-message",
     "change-password",
