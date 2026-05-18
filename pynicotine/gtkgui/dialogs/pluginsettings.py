@@ -549,6 +549,7 @@ class PluginSettings(Dialog):
             if new_value is not None:
                 plugin.settings[option_name] = new_value
 
+        plugin.settings_changed_notification()
         self.close()
 
     def on_close(self, *_args):

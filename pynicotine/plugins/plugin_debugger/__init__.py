@@ -13,8 +13,25 @@ class Plugin(BasePlugin):
 
         super().__init__(*args, **kwargs)
 
-        self.settings = {}
-        self.metasettings = {}
+        self.settings = {
+            "log": False
+        }
+        self.metasettings = {
+            "log": {
+                "description": "Log plugin events and notifications",
+                "type": "bool"
+            }
+        }
+        self.actions = {
+            "start_debug_logging": {
+                "label": "Start Debug Logging",
+                "callback": self._start_debug_logging
+            },
+            "stop_debug_logging": {
+                "label": "Stop Debug Logging",
+                "callback": self._stop_debug_logging
+            }
+        }
 
         # These are too noisy, don't enable them by default
         verbose_events = {"public_room_message_notification", "distrib_search_notification"}
@@ -32,7 +49,32 @@ class Plugin(BasePlugin):
 
         self.log("__init__()")
 
+    def _start_debug_logging(self):
+        self.settings["log"] = True
+        self._update_action_state()
+
+    def _stop_debug_logging(self):
+        self.settings["log"] = False
+        self._update_action_state()
+
+    def _update_action_state(self):
+
+        if self.settings["log"]:
+            self.disable_action("start_debug_logging")
+            self.enable_action("stop_debug_logging")
+
+            self.log("Enabled plugin debug logging")
+            return
+
+        self.enable_action("start_debug_logging")
+        self.disable_action("stop_debug_logging")
+
+        self.log("Disabled plugin debug logging")
+
     def _trigger_log(self, parameter_arguments=""):
+
+        if not self.settings["log"]:
+            return
 
         function_name = currentframe().f_back.f_code.co_name
 
@@ -48,9 +90,14 @@ class Plugin(BasePlugin):
         self._trigger_log()
 
     def loaded_notification(self):
+        self._update_action_state()
         self._trigger_log()
 
     def unloaded_notification(self):
+        self._trigger_log()
+
+    def settings_changed_notification(self):
+        self._update_action_state()
         self._trigger_log()
 
     def shutdown_notification(self):
