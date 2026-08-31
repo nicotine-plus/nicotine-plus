@@ -1,6 +1,8 @@
 # SPDX-FileCopyrightText: 2020-2026 Nicotine+ Contributors
 # SPDX-License-Identifier: GPL-3.0-or-later
 
+from __future__ import annotations
+
 import gettext
 import locale
 import os
@@ -36,7 +38,7 @@ LANGUAGES: tuple[tuple[str, str], ...] = (
 )
 
 
-def _set_system_language(language=None):
+def _set_system_language(language=None) -> None:
     """Extracts the default system locale/language and applies it on systems that
     don't set the 'LC_ALL/LANGUAGE' environment variables by default (Windows,
     macOS)"""
@@ -86,10 +88,56 @@ def _set_system_language(language=None):
         os.environ["LANGUAGE"] = language
 
 
-def apply_translations(language=None):
+def bindtextdomain_c(domain: str, locale_path: str, set_current: bool = False) -> None:
+
+    libintl_path = None
+    codeset = "UTF-8"
+
+    if sys.platform == "win32":
+        libintl_path = "libintl-8.dll"
+
+    elif sys.platform == "darwin":
+        libintl_path = "libintl.8.dylib"
+
+    if libintl_path is not None:
+        import ctypes
+
+        if getattr(sys, "frozen", False):
+            # Use absolute path in frozen binaries (cx_Freeze)
+            libintl_path = os.path.join(os.path.dirname(sys.executable), "lib", libintl_path)
+
+        try:
+            libintl = ctypes.cdll.LoadLibrary(libintl_path)
+
+        except OSError as error:
+            print(error)
+            return
+
+        libintl.bindtextdomain(domain.encode(), locale_path.encode())
+        libintl.bind_textdomain_codeset(domain.encode(), codeset.encode())
+
+        if set_current:
+            libintl.textdomain(domain.encode())
+        return
+
+    try:
+        locale.bindtextdomain(domain, locale_path)
+        locale.bind_textdomain_codeset(domain, codeset)
+
+        if set_current:
+            locale.textdomain(domain)
+
+    except AttributeError as error:
+        print(error)
+
+
+def apply_translations(language=None) -> None:
 
     # Use the same language as the rest of the system
     _set_system_language(language)
 
     # Install translations for Python
     gettext.install(TRANSLATION_DOMAIN, LOCALE_PATH, names=["ngettext"])
+
+    # Install translations for C libraries (e.g. GTK)
+    bindtextdomain_c(TRANSLATION_DOMAIN, LOCALE_PATH, set_current=True)

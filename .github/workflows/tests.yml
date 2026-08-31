@@ -15,8 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        python: ['3.10', '3.11', '3.12', '3.13', '3.14', '3.15-dev',
-                 'pypy-3.10', 'pypy-3.11']
+        python: ['3.11', '3.12', '3.13', '3.14', '3.15', '3.16', 'pypy-3.11']
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -24,9 +23,10 @@ jobs:
           persist-credentials: false
 
       - name: Set up Python ${{ matrix.python }}
-        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: ${{ matrix.python }}
+          allow-prereleases: true
           cache: 'pip'
           cache-dependency-path: setup.py
 
@@ -53,13 +53,13 @@ jobs:
         run: python3 -m build --no-isolation
 
   ubuntu-debian:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
         container: ['debian:bookworm', 'debian:trixie', 'debian:unstable',
-                    'ubuntu:jammy', 'ubuntu:noble', 'ubuntu:resolute', 'ubuntu:devel']
+                    'ubuntu:noble', 'ubuntu:resolute', 'ubuntu:devel']
     container: ${{ matrix.container }}
     steps:
       - name: Checkout code
@@ -82,7 +82,7 @@ jobs:
       matrix:
         container: ['fedora:rawhide']
         gtk: [4, 3]
-        platform: ['ubuntu-latest', 'ubuntu-24.04-arm']
+        platform: ['ubuntu-26.04', 'ubuntu-26.04-arm']
     runs-on: ${{ matrix.platform }}
     container: ${{ matrix.container }}
     steps:
@@ -93,9 +93,65 @@ jobs:
 
       - name: Install dependencies
         run: |
+          dnf config-manager setopt fedora-cisco-openh264.enabled=0
           dnf -y upgrade --refresh
-          dnf -y install gettext gtk${{ matrix.gtk }} python3 python3-build \
-            python3-gobject python3-setuptools python3-wheel
+          dnf -y install gettext gtk${{ matrix.gtk }} python3-build python3-gobject \
+            python3-setuptools python3-wheel
+
+      - name: Integration and unit tests
+        run: python3 -m unittest -v
+
+      - name: Build
+        run: python3 -m build
+
+      - name: Build without isolation
+        run: python3 -m build --no-isolation
+
+  almalinux:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        container: ['almalinux:10']
+    container: ${{ matrix.container }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install dependencies
+        run: |
+          dnf -y upgrade --refresh
+          dnf -y install gettext gtk4 python3-gobject python3-pip \
+            python3-setuptools python3-wheel xwayland-run
+
+      - name: Integration and unit tests
+        run: wlheadless-run -- python3 -m unittest -v
+
+      - name: Build
+        run: python3 -m pip install --no-build-isolation --no-deps .
+
+  archlinux:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        container: ['archlinux']
+    container: ${{ matrix.container }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install dependencies
+        run: |
+          pacman -Suy --noconfirm
+          pacman -S --noconfirm gettext gtk4 python-build python-gobject \
+            python-setuptools python-wheel
 
       - name: Integration and unit tests
         run: python3 -m unittest -v
@@ -107,7 +163,7 @@ jobs:
         run: python3 -m build --no-isolation
 
   opensuse:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 15
     strategy:
       fail-fast: false
@@ -123,6 +179,7 @@ jobs:
       - name: Install dependencies
         run: |
           zypper refresh
+          zypper -n dup
           zypper -n install dejavu-fonts gettext-tools python314-build python314-gobject \
             python314-gobject-Gdk python314-setuptools python314-wheel typelib-1_0-Gtk-4_0
 
@@ -136,7 +193,7 @@ jobs:
         run: python3.14 -m build --no-isolation
 
   alpine:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 15
     strategy:
       fail-fast: false
@@ -151,7 +208,7 @@ jobs:
 
       - name: Install dependencies
         run: |
-          apk update
+          apk upgrade -U
           apk add font-dejavu gettext gtk4.0 py3-build py3-gobject3 py3-setuptools py3-wheel
 
       - name: Integration and unit tests
@@ -163,8 +220,37 @@ jobs:
       - name: Build without isolation
         run: python3 -m build --no-isolation
 
+  mageia:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        container: ['mageia:cauldron']
+    container: ${{ matrix.container }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install dependencies
+        run: |
+          urpmi --auto-update
+          urpmi --auto fonts-ttf-dejavu gettext gtk4.0 lib64gtk-gir4.0 python3-build python3-gobject \
+            python3-setuptools python3-wheel
+
+      - name: Integration and unit tests
+        run: python3 -m unittest -v
+
+      - name: Build
+        run: python3 -m build
+
+      - name: Build without isolation
+        run: python3 -m build --no-isolation
+
   freebsd:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 15
     defaults:
       run:
@@ -176,7 +262,7 @@ jobs:
           persist-credentials: false
 
       - name: Set up FreeBSD
-        uses: cross-platform-actions/action@24ef01df165c76df1ed2b9f9e9212e78dc2fc963 # v1.4.0
+        uses: cross-platform-actions/action@30cde56b87a128507bebea9531205087890ee360 # v1.8.0
         with:
           operating_system: freebsd
           version: '15.1'
@@ -184,6 +270,7 @@ jobs:
 
       - name: Install dependencies
         run: |
+          sudo pkg upgrade -y
           sudo pkg install -y cage dejavu gettext gtk4 py312-build py312-pygobject \
             py312-setuptools py312-wheel
 
@@ -194,7 +281,6 @@ jobs:
           export DBUS_SESSION_BUS_ADDRESS=
           export GTK_A11Y=none
           export GDK_BACKEND=wayland
-          export GSK_RENDERER=cairo
 
           cage python3.12 -m unittest -v
 
@@ -205,7 +291,7 @@ jobs:
         run: python3.12 -m build --no-isolation
 
   openbsd:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 15
     defaults:
       run:
@@ -217,17 +303,20 @@ jobs:
           persist-credentials: false
 
       - name: Set up OpenBSD
-        uses: cross-platform-actions/action@24ef01df165c76df1ed2b9f9e9212e78dc2fc963 # v1.4.0
+        uses: cross-platform-actions/action@30cde56b87a128507bebea9531205087890ee360 # v1.8.0
         with:
           operating_system: openbsd
-          version: '7.9'
+          version: '8.0'
           environment_variables: NICOTINE_NETWORK_TESTS
 
       - name: Install dependencies
-        run: sudo pkg_add gettext-tools gtk+4 py3-build py3-gobject3 py3-setuptools py3-wheel
+        run: |
+          sudo pkg_add -u
+          sudo pkg_add gettext-tools gtk+4 py3-build py3-gobject3 py3-setuptools py3-wheel
 
       - name: Integration and unit tests
         run: |
+          export GTK_A11Y=none
           export DISPLAY=:99
           Xvfb :99 > /dev/null 2>&1 &
           python3 -m unittest -v
@@ -239,7 +328,7 @@ jobs:
         run: python3 -m build --no-isolation
 
   netbsd:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 15
     defaults:
       run:
@@ -251,21 +340,27 @@ jobs:
           persist-credentials: false
 
       - name: Set up NetBSD
-        uses: cross-platform-actions/action@24ef01df165c76df1ed2b9f9e9212e78dc2fc963 # v1.4.0
+        uses: cross-platform-actions/action@30cde56b87a128507bebea9531205087890ee360 # v1.8.0
         with:
           operating_system: netbsd
-          version: '11.0'
+          version: '11.1'
+          variant: microvm
           environment_variables: NICOTINE_NETWORK_TESTS
 
       - name: Install dependencies
         run: |
-          sudo pkgin -y install gettext-tools python314 py314-build py314-gobject3 \
+          sudo pkgin -y update
+          sudo pkgin -y upgrade
+          sudo pkgin -y install gettext-tools gtk4 python314 py314-build py314-gobject3 \
             py314-setuptools
 
       - name: Integration and unit tests
         run: |
-          PATH=/usr/pkg/sbin:/usr/pkg/bin:$PATH
-          export NICOTINE_GUI_TESTS=0
+          PATH=/usr/pkg/sbin:/usr/pkg/bin:/usr/X11R7/bin:$PATH
+          export GALLIUM_DRIVER=softpipe
+          export GTK_A11Y=none
+          export DISPLAY=:99
+          Xvfb :99 > /dev/null 2>&1 &
           python3.14 -m unittest -v
 
       - name: Build
@@ -279,7 +374,7 @@ jobs:
           python3.14 -m build --no-isolation
 
   dragonflybsd:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 15
     defaults:
       run:
@@ -291,36 +386,33 @@ jobs:
           persist-credentials: false
 
       - name: Set up DragonflyBSD
-        uses: cross-platform-actions/action@24ef01df165c76df1ed2b9f9e9212e78dc2fc963 # v1.4.0
+        uses: cross-platform-actions/action@30cde56b87a128507bebea9531205087890ee360 # v1.8.0
         with:
           operating_system: dragonflybsd
           version: '6.4.2'
           environment_variables: NICOTINE_NETWORK_TESTS
 
-      # Use dhcpcd instead of dhclient for reliable networking
-      # https://bugs.dragonflybsd.org/issues/3317
-      - name: Enable dhcpcd
-        run: |
-          echo 'dhcp_client="dhcpcd"' | sudo tee -a /etc/rc.conf
-          echo 'dhcpcd_enable="YES"' | sudo tee -a /etc/rc.conf
-          sudo service netif restart
-
       - name: Install dependencies
         run: |
-          sudo pkg install -y dejavu gettext gtk4 python311 py311-build py311-pygobject \
-            py311-setuptools py311-wheel
+          sudo pkg upgrade -y
+          sudo pkg install -y dejavu gettext gtk4 py312-build py312-pygobject \
+            py312-setuptools py312-wheel xorg-vfbserver
 
       - name: Integration and unit tests
-        run: python3.11 -m unittest -v
+        run: |
+          export GTK_A11Y=none
+          export DISPLAY=:99
+          Xvfb :99 > /dev/null 2>&1 &
+          python3.12 -m unittest -v
 
       - name: Build
-        run: python3.11 -m build
+        run: python3.12 -m build
 
       - name: Build without isolation
-        run: python3.11 -m build --no-isolation
+        run: python3.12 -m build --no-isolation
 
   midnightbsd:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 15
     defaults:
       run:
@@ -332,7 +424,7 @@ jobs:
           persist-credentials: false
 
       - name: Set up MidnightBSD
-        uses: cross-platform-actions/action@24ef01df165c76df1ed2b9f9e9212e78dc2fc963 # v1.4.0
+        uses: cross-platform-actions/action@30cde56b87a128507bebea9531205087890ee360 # v1.8.0
         with:
           operating_system: midnightbsd
           version: '4.0.4'
@@ -343,6 +435,7 @@ jobs:
           # Use a more reliable mirror
           sudo mport config set mirror_region uk
           sudo mport index
+          sudo mport upgrade
           sudo mport install dejavu gettext gtk4 python311 py311-build py311-pygobject \
             py311-setuptools py311-wheel || true
 
@@ -356,8 +449,7 @@ jobs:
         run: python3.11 -m build --no-isolation
 
   haiku:
-    if: false  # Temporarily disabled due to broken packages
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 15
     defaults:
       run:
@@ -369,10 +461,10 @@ jobs:
           persist-credentials: false
 
       - name: Set up Haiku
-        uses: cross-platform-actions/action@24ef01df165c76df1ed2b9f9e9212e78dc2fc963 # v1.4.0
+        uses: cross-platform-actions/action@30cde56b87a128507bebea9531205087890ee360 # v1.8.0
         with:
           operating_system: haiku
-          version: 'r1beta5'
+          version: 'r1beta6'
           environment_variables: NICOTINE_NETWORK_TESTS
 
       - name: Install dependencies
@@ -385,13 +477,15 @@ jobs:
           done
 
       - name: Integration and unit tests
-        run: python3.14 -m unittest -v
+        run: |
+          export GTK_A11Y=none
+          python3.14 -m unittest -v
 
       - name: Build without isolation
         run: python3.14 -m build --no-isolation
 
-  illumos:
-    runs-on: ubuntu-latest
+  openindiana:
+    runs-on: ubuntu-26.04
     timeout-minutes: 15
     defaults:
       run:
@@ -402,43 +496,74 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Set up illumos
-        uses: cross-platform-actions/action@24ef01df165c76df1ed2b9f9e9212e78dc2fc963 # v1.4.0
+      - name: Set up OpenIndiana
+        uses: cross-platform-actions/action@7037457d8fb8a439e85b4a6da7b4b44566523be0
         with:
-          operating_system: omnios
-          version: 'r151058'
+          operating_system: openindiana
+          version: '2026.10.30'
           environment_variables: NICOTINE_NETWORK_TESTS
-
-      - name: Set up package repository
-        run: |
-          BOOTSTRAP_TAR="bootstrap-2025Q4-x86_64.tar.gz"
-          curl --proto "=https" -fLO https://pkgsrc.smartos.org/packages/SmartOS/bootstrap/${BOOTSTRAP_TAR}
-          sudo tar -zxpf ${BOOTSTRAP_TAR} -C /
 
       - name: Install dependencies
         run: |
-          PATH=/opt/local/sbin:/opt/local/bin:$PATH
-          sudo pkgin -y update
-          sudo pkgin -y upgrade
-          sudo pkgin -y install gettext-tools gtk3+ modular-xorg-fonts modular-xorg-server py314-build \
-            py314-gobject3 py314-setuptools py314-wheel
+          sudo pkg install developer/build/ninja developer/build/pkg-config developer/gcc-15 \
+            library/desktop/gobject/gobject-introspection library/desktop/gtk4 library/python/build-314 \
+            library/python/setuptools-314 library/python/wheel-314 system/font/truetype/roboto \
+            text/gnu-gettext x11/header/xproto x11/server/xvfb
+          sudo python3.14 -m ensurepip
+          sudo python3.14 -m pip install PyGObject
 
       - name: Integration and unit tests
         run: |
-          PATH=/opt/local/sbin:/opt/local/bin:$PATH
+          PATH=/usr/gnu/bin:$PATH
+          export GTK_A11Y=none
           export DISPLAY=:99
           Xvfb :99 > /dev/null 2>&1 &
           python3.14 -m unittest -v
 
       - name: Build
         run: |
-          PATH=/opt/local/sbin:/opt/local/bin:$PATH
+          PATH=/usr/gnu/bin:$PATH
           python3.14 -m build
 
       - name: Build without isolation
         run: |
-          PATH=/opt/local/sbin:/opt/local/bin:$PATH
+          PATH=/usr/gnu/bin:$PATH
           python3.14 -m build --no-isolation
+
+  omnios:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: cpa.sh {0}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up OmniOS
+        uses: cross-platform-actions/action@30cde56b87a128507bebea9531205087890ee360 # v1.8.0
+        with:
+          operating_system: omnios
+          version: 'r151060'
+          environment_variables: NICOTINE_NETWORK_TESTS
+
+      - name: Install dependencies
+        run: |
+          sudo pkg install library/python-3/pip-313 library/python-3/setuptools-313 \
+            text/gnu-gettext || true
+
+      - name: Integration and unit tests
+        run: |
+          PATH=/usr/gnu/bin:$PATH
+          export NICOTINE_GUI_TESTS=0
+          python3 -m unittest -v
+
+      - name: Build
+        run: |
+          PATH=/usr/gnu/bin:$PATH
+          python3 -m pip install --no-build-isolation --no-deps .
 
   windows:
     timeout-minutes: 15
@@ -447,9 +572,9 @@ jobs:
       matrix:
         include:
           - arch: x86_64
-            prefix: mingw-w64-clang-x86_64
-            msystem: clang64
-            platform: windows-latest
+            prefix: mingw-w64-ucrt-x86_64
+            msystem: ucrt64
+            platform: windows-2025
           - arch: arm64
             prefix: mingw-w64-clang-aarch64
             msystem: clangarm64
@@ -467,7 +592,7 @@ jobs:
           persist-credentials: false
 
       - name: Setup msys2
-        uses: msys2/setup-msys2@66cd2cce69caa17b53920067426061ca1de3a884 # v2.32.0
+        uses: msys2/setup-msys2@ec48f7c5447b3140e2b088413ae3a55687bccb6e # v2.33.0
         with:
           msystem: ${{ matrix.msystem }}
           update: true

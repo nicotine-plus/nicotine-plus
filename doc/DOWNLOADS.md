@@ -40,9 +40,11 @@ using the package manager.
 | [OpenMandriva](https://github.com/OpenMandrivaAssociation/nicotineplus)                  | `nicotine+`                |
 | [Parabola](https://www.parabola.nu/packages/extra/x86_64/nicotine+/)                     | `nicotine+`                |
 | [PLD Linux](https://git.pld-linux.org/?p=packages/nicotine.git;a=tree)                   | `nicotine`                 |
+| [SlackBuilds](https://slackbuilds.org/repository/15.0/network/nicotine+/)                | `nicotine+`                |
 | [Solus](https://github.com/getsolus/packages/tree/main/packages/n/nicotine-plus)         | `nicotine-plus`            |
 | [T2 SDE](https://t2sde.org/packages/nicotine-plus)                                       | `nicotine-plus`            |
 | [Void Linux](https://github.com/void-linux/void-packages/tree/master/srcpkgs/nicotine+)  | `nicotine+`                |
+| [Vylen Linux](https://vylen.gitlab.io/packages/#nicotine-plus)                           | `nicotine-plus`            |
 
 ### Universal Packages (GNU/Linux)
 
@@ -72,7 +74,7 @@ following:
 
 ```sh
 sudo apt update; sudo apt install python3-launchpadlib software-properties-common
-sudo add-apt-repository 'deb https://ppa.launchpadcontent.net/nicotine-team/stable/ubuntu jammy main'
+sudo add-apt-repository 'deb https://ppa.launchpadcontent.net/nicotine-team/stable/ubuntu resolute main'
 sudo apt update; sudo apt install nicotine
 ```
 
@@ -109,9 +111,13 @@ pip3 install --upgrade nicotine-plus
 
 Stable installers are available for download.
 
- - [Download Windows Installer](https://github.com/nicotine-plus/nicotine-plus/releases/latest/download/windows-x86_64-installer.zip)
+ - [Download Windows x64 Installer](https://github.com/nicotine-plus/nicotine-plus/releases/latest/download/windows-x86_64-installer.zip)
     — [`SHA256`](https://github.com/nicotine-plus/nicotine-plus/releases/latest/download/windows-x86_64-installer.zip.sha256)  
    for Windows 10 or later
+
+ - [Download Windows ARM64 Installer](https://github.com/nicotine-plus/nicotine-plus/releases/latest/download/windows-arm64-installer.zip)
+    — [`SHA256`](https://github.com/nicotine-plus/nicotine-plus/releases/latest/download/windows-arm64-installer.zip.sha256)  
+   for Windows 11 or later
 
 Standalone executables are also available. They can be run from any folder and
 do not require installation.
@@ -121,9 +127,13 @@ configuration files are still stored in the same folder as the installed
 variant, i.e. they will conflict. There are plans to add a portable package
 that stores configuration independently at some point.
 
- - [Download Windows Standalone Package](https://github.com/nicotine-plus/nicotine-plus/releases/latest/download/windows-x86_64-package.zip)
+ - [Download Windows x64 Standalone Package](https://github.com/nicotine-plus/nicotine-plus/releases/latest/download/windows-x86_64-package.zip)
     — [`SHA256`](https://github.com/nicotine-plus/nicotine-plus/releases/latest/download/windows-x86_64-package.zip.sha256)  
    for Windows 10 or later
+
+ - [Download Windows ARM64 Standalone Package](https://github.com/nicotine-plus/nicotine-plus/releases/latest/download/windows-arm64-package.zip)
+    — [`SHA256`](https://github.com/nicotine-plus/nicotine-plus/releases/latest/download/windows-arm64-package.zip.sha256)  
+   for Windows 11 or later
 
 > **IMPORTANT**: The installer format has changed since Nicotine+ 3.2.0. If you
 > are upgrading from Nicotine+ 3.1.1 or earlier, please uninstall Nicotine+
@@ -140,6 +150,7 @@ using them.
 | Package Manager                                                                                    | Package Name           |
 |----------------------------------------------------------------------------------------------------|------------------------|
 | [Chocolatey](https://community.chocolatey.org/packages/nicotine-plus)                              | `nicotine-plus`        |
+| [MSYS2](https://packages.msys2.org/base/mingw-w64-nicotine+)                                       | `nicotine+`            |
 | [Scoop](https://github.com/ScoopInstaller/Extras/blob/master/bucket/nicotine-plus.json)            | `extras/nicotine-plus` |
 | [Winget](https://github.com/microsoft/winget-pkgs/tree/master/manifests/n/Nicotine%2B/Nicotine%2B) | `nicotine+.nicotine+`  |
 
@@ -151,13 +162,13 @@ using them.
 > **IMPORTANT**: You must follow [these instructions](https://support.apple.com/guide/mac-help/open-a-mac-app-from-an-unidentified-developer-mh40616/mac)
 > the first time you start Nicotine+.
 
- - [Download macOS Intel Installer](https://github.com/nicotine-plus/nicotine-plus/releases/latest/download/macos-x86_64-installer.zip)
-    — [`SHA256`](https://github.com/nicotine-plus/nicotine-plus/releases/latest/download/macos-x86_64-installer.zip.sha256)  
-   for macOS 13 Ventura or later
-
  - [Download macOS Apple Silicon Installer](https://github.com/nicotine-plus/nicotine-plus/releases/latest/download/macos-arm64-installer.zip)
     — [`SHA256`](https://github.com/nicotine-plus/nicotine-plus/releases/latest/download/macos-arm64-installer.zip.sha256)  
-   for macOS 14 Sonoma or later
+   for macOS 11 Big Sur or later
+
+ - [Download macOS Intel Installer](https://github.com/nicotine-plus/nicotine-plus/releases/latest/download/macos-x86_64-installer.zip)
+    — [`SHA256`](https://github.com/nicotine-plus/nicotine-plus/releases/latest/download/macos-x86_64-installer.zip.sha256)  
+   for macOS 11 Big Sur or later
 
 ### Package Managers
 

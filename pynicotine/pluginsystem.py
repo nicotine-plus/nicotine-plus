@@ -5,20 +5,29 @@
 # SPDX-FileCopyrightText: 2009 daelstorm <daelstorm@gmail.com>
 # SPDX-License-Identifier: GPL-3.0-or-later
 
+from __future__ import annotations
+
 import os
 import shutil
 import sys
 import time
-import zipfile
 
 from ast import literal_eval
 from collections import defaultdict
+from enum import StrEnum
+from zipfile import ZipFile
 
 from pynicotine.config import config
-from pynicotine.core import core
+from pynicotine.core import Core, core
 from pynicotine.events import events
 from pynicotine.logfacility import log
 from pynicotine.utils import encode_path
+
+
+class CommandInterface(StrEnum):
+    CHATROOM = "chatroom"
+    PRIVATE_CHAT = "private_chat"
+    CLI = "cli"
 
 
 returncode = {
@@ -69,71 +78,71 @@ class BasePlugin:
         # Application is shutting down
         pass
 
-    def public_room_message_notification(self, room, user, line):
+    def public_room_message_notification(self, room, user, message):
         # Override method in plugin
         pass
 
-    def search_request_notification(self, searchterm, user, token):
+    def search_request_notification(self, search_term, user, token):
         # Override method in plugin
         pass
 
-    def distrib_search_notification(self, searchterm, user, token):
+    def distrib_search_notification(self, search_term, user, token):
         # Override method in plugin
         pass
 
-    def incoming_private_chat_event(self, user, line):
+    def incoming_private_chat_event(self, user, message):
         # Override method in plugin
         pass
 
-    def incoming_private_chat_notification(self, user, line):
+    def incoming_private_chat_notification(self, user, message):
         # Override method in plugin
         pass
 
-    def incoming_public_chat_event(self, room, user, line):
+    def incoming_public_chat_event(self, room, user, message):
         # Override method in plugin
         pass
 
-    def incoming_public_chat_notification(self, room, user, line):
+    def incoming_public_chat_notification(self, room, user, message):
         # Override method in plugin
         pass
 
-    def outgoing_private_chat_event(self, user, line):
+    def outgoing_private_chat_event(self, user, message):
         # Override method in plugin
         pass
 
-    def outgoing_private_chat_notification(self, user, line):
+    def outgoing_private_chat_notification(self, user, message):
         # Override method in plugin
         pass
 
-    def outgoing_public_chat_event(self, room, line):
+    def outgoing_public_chat_event(self, room, message):
         # Override method in plugin
         pass
 
-    def outgoing_public_chat_notification(self, room, line):
+    def outgoing_public_chat_notification(self, room, message):
         # Override method in plugin
         pass
 
-    def outgoing_global_search_event(self, text):
+    def outgoing_global_search_event(self, search_term):
         # Override method in plugin
         pass
 
-    def outgoing_room_search_event(self, rooms, text):
+    def outgoing_room_search_event(self, room, search_term):
         # Override method in plugin
         pass
 
-    def outgoing_buddy_search_event(self, text):
+    def outgoing_buddy_search_event(self, search_term):
         # Override method in plugin
         pass
 
-    def outgoing_user_search_event(self, users, text):
+    def outgoing_user_search_event(self, users, search_term):
         # Override method in plugin
         pass
 
-    def outgoing_wishlist_search_event(self, text):
+    def outgoing_wishlist_search_event(self, search_term):
         # Override method in plugin
         pass
 
-    def user_resolve_notification(self, user, ip_address, port, country):
+    def user_resolve_notification(self, user, ip_address, port, country_code):
         # Override method in plugin
         pass
 
@@ -141,7 +150,7 @@ class BasePlugin:
         # Override method in plugin
         pass
 
-    def server_disconnect_notification(self, userchoice):
+    def server_disconnect_notification(self, is_manual):
         # Override method in plugin
         pass
 
@@ -224,15 +233,15 @@ class BasePlugin:
     # The following are functions to make your life easier,
     # you shouldn't override them.
 
-    def log(self, msg, msg_args=None):
+    def log(self, msg: str, msg_args=None) -> None:
         log.add(f"{self.human_name}: {msg}", msg_args)
 
-    def send_public(self, room, text):
+    def send_public(self, room: str, message: str) -> None:
         """Send chat message to a room, must already be joined."""
 
-        core.chatrooms.send_message(room, text)
+        core.chatrooms.send_message(room, message)
 
-    def send_private(self, user, text, show_ui=True, switch_page=True):
+    def send_private(self, user: str, message: str, show_ui: bool = True, switch_page: bool = True) -> None:
         """Send user message in private.
 
         show_ui controls if the UI opens a private chat view for the
@@ -243,18 +252,18 @@ class BasePlugin:
         if show_ui:
             core.privatechat.show_user(user, switch_page)
 
-        core.privatechat.send_message(user, text)
+        core.privatechat.send_message(user, message)
 
-    def echo_public(self, room, text, message_type="local"):
+    def echo_public(self, room: str, message: str, message_type="local") -> None:
         """Display a raw message in chat rooms (not sent to others).
 
         message_type changes the type (and color) of the message in the UI.
         available message_type values: action, remote, local, hilite
         """
 
-        core.chatrooms.echo_message(room, text, message_type)
+        core.chatrooms.echo_message(room, message, message_type)
 
-    def echo_private(self, user, text, message_type="local"):
+    def echo_private(self, user: str, message: str, message_type: str = "local") -> None:
         """Display a raw message in private (not sent to others).
 
         message_type changes the type (and color) of the message in the UI.
@@ -262,9 +271,9 @@ class BasePlugin:
         """
 
         core.privatechat.show_user(user)
-        core.privatechat.echo_message(user, text, message_type)
+        core.privatechat.echo_message(user, message, message_type)
 
-    def send_message(self, text):
+    def send_message(self, message: str) -> None:
         """Convenience function to send a message to the same user/room a
         plugin command runs for."""
 
@@ -274,13 +283,13 @@ class BasePlugin:
 
         command_interface, source = self.parent.command_source
 
-        if command_interface == "cli":
+        if command_interface == CommandInterface.CLI:
             return
 
-        func = self.send_public if command_interface == "chatroom" else self.send_private
-        func(source, text)
+        func = self.send_public if command_interface == CommandInterface.CHATROOM else self.send_private
+        func(source, message)
 
-    def echo_message(self, text, message_type="local"):
+    def echo_message(self, message: str, message_type: str = "local") -> None:
         """Convenience function to display a raw message the same window a
         plugin command runs from."""
 
@@ -290,15 +299,15 @@ class BasePlugin:
 
         command_interface, source = self.parent.command_source
 
-        if command_interface == "cli":
-            print(text)
+        if command_interface == CommandInterface.CLI:
+            log.add_command(message)
             return
 
-        func = self.echo_public if command_interface == "chatroom" else self.echo_private
-        func(source, text, message_type)
+        func = self.echo_public if command_interface == CommandInterface.CHATROOM else self.echo_private
+        func(source, message, message_type)
 
-    def output(self, text):
-        self.echo_message(text, message_type="command")
+    def output(self, message: str) -> None:
+        self.echo_message(message, message_type="command")
 
 
 class ResponseThrottle:
@@ -314,7 +323,7 @@ class ResponseThrottle:
     Some of the throttle logic is guesswork as server code is closed source, but works adequately.
     """
 
-    def __init__(self, core, plugin_name, logging=False):  # pylint: disable=redefined-outer-name
+    def __init__(self, core: Core, plugin_name: str, logging: bool = False):  # pylint: disable=redefined-outer-name
 
         self.core = core
         self.plugin_name = plugin_name
@@ -325,7 +334,7 @@ class ResponseThrottle:
         self.nick = None
         self.request = None
 
-    def ok_to_respond(self, room, nick, request, seconds_limit_min=30):
+    def ok_to_respond(self, room, nick, request, seconds_limit_min: int = 30) -> bool:
 
         self.room = room
         self.nick = nick
@@ -334,6 +343,7 @@ class ResponseThrottle:
         willing_to_respond = True
         reason = None
         current_time = time.monotonic()
+        addr = self.core.users.addresses.get(nick)
 
         if room not in self.plugin_usage:
             self.plugin_usage[room] = {"last_time": 0, "last_request": "", "last_nick": ""}
@@ -342,18 +352,13 @@ class ResponseThrottle:
         last_nick = self.plugin_usage[room]["last_nick"]
         last_request = self.plugin_usage[room]["last_request"]
 
-        try:
-            _ip_address, port = self.core.users.addresses[nick]
-        except Exception:
-            port = True
-
         if self.core.network_filter.is_user_ignored(nick):
             willing_to_respond, reason = False, "The nick is ignored"
 
         elif self.core.network_filter.is_user_ip_ignored(nick):
             willing_to_respond, reason = False, "The nick's Ip is ignored"
 
-        elif not port:
+        elif addr is not None and not addr.port:
             willing_to_respond, reason = False, "Request likely from simple PHP based griefer bot"
 
         elif [nick, request] == [last_nick, last_request]:
@@ -384,7 +389,7 @@ class ResponseThrottle:
 
         return willing_to_respond
 
-    def responded(self):
+    def responded(self) -> None:
         self.plugin_usage[self.room] = {
             "last_time": time.monotonic(), "last_request": self.request, "last_nick": self.nick}
 
@@ -397,15 +402,15 @@ class PluginHandler:
     __slots__ = ("plugin_folders", "loaded_plugins", "command_source", "commands",
                  "internal_plugin_folder", "user_plugin_folder", "_load_now_playing_sender")
 
-    def __init__(self, isolated_mode=False):
+    def __init__(self, isolated_mode: bool = False):
 
         self.plugin_folders = []
         self.loaded_plugins = {}
         self.command_source = None
         self.commands = {
-            "chatroom": {},
-            "private_chat": {},
-            "cli": {}
+            CommandInterface.CHATROOM: {},
+            CommandInterface.PRIVATE_CHAT: {},
+            CommandInterface.CLI: {}
         }
         self._load_now_playing_sender = (
             not isolated_mode
@@ -429,7 +434,7 @@ class PluginHandler:
         ):
             events.connect(event_name, callback)
 
-    def _start(self):
+    def _start(self) -> None:
 
         BasePlugin.parent = self
         BasePlugin.config = config
@@ -447,7 +452,7 @@ class PluginHandler:
         for plugin in to_enable:
             self.enable_plugin(plugin)
 
-    def _quit(self):
+    def _quit(self) -> None:
 
         # Notify plugins
         self.shutdown_notification()
@@ -456,10 +461,12 @@ class PluginHandler:
         for plugin in self.list_installed_plugins():
             self.disable_plugin(plugin, is_permanent=False)
 
-    def _cli_command(self, command, args):
+    def _cli_command(self, command: str, args) -> None:
         self.trigger_cli_command_event(command, args)
 
-    def update_completions(self, plugin):
+    def update_completions(self, plugin) -> None:
+
+        events.emit("cli-completions", self.get_command_list(CommandInterface.PRIVATE_CHAT))
 
         if not config.sections["words"]["commands"]:
             return
@@ -470,14 +477,14 @@ class PluginHandler:
         if plugin.commands or plugin.__privatecommands__:
             core.privatechat.update_completions()
 
-    def install_plugin(self, file_path):
+    def install_plugin(self, file_path: str):
 
         plugin_name = None
         max_uncompressed_size = 1024 * 1024 * 1024  # 1 GB
         total_size = 0
 
         try:
-            with zipfile.ZipFile(file_path, "r") as zip_file:
+            with ZipFile(file_path, "r") as zip_file:
                 plugin_folder_path = None
 
                 for info in zip_file.infolist():
@@ -527,7 +534,7 @@ class PluginHandler:
 
         return plugin_name
 
-    def uninstall_plugin(self, plugin_name):
+    def uninstall_plugin(self, plugin_name: str) -> bool:
 
         if self.is_internal_plugin(plugin_name):
             return False
@@ -555,9 +562,9 @@ class PluginHandler:
         log.add(_("Uninstalled plugin %(name)s"), {"name": plugin_human_name})
         return True
 
-    def list_installed_plugins(self):
+    def list_installed_plugins(self) -> list[str]:
 
-        plugin_list = []
+        plugin_list: list[str] = []
 
         for folder_path in self.plugin_folders:
             try:
@@ -580,7 +587,7 @@ class PluginHandler:
 
         return plugin_list
 
-    def get_plugin_path(self, plugin_name):
+    def get_plugin_path(self, plugin_name: str):
 
         for folder_path in self.plugin_folders:
             file_path = os.path.join(folder_path, plugin_name)
@@ -590,7 +597,7 @@ class PluginHandler:
 
         return None
 
-    def is_internal_plugin(self, plugin_name):
+    def is_internal_plugin(self, plugin_name: str) -> bool:
 
         plugin_path = self.get_plugin_path(plugin_name)
 
@@ -599,7 +606,7 @@ class PluginHandler:
 
         return plugin_path.startswith(self.internal_plugin_folder)
 
-    def _import_plugin_instance(self, plugin_name):
+    def _import_plugin_instance(self, plugin_name: str):
 
         if plugin_name == "now_playing_sender" and not self._load_now_playing_sender:
             # MPRIS is not available on Windows and macOS
@@ -652,7 +659,7 @@ class PluginHandler:
 
         return instance
 
-    def enable_plugin(self, plugin_name):
+    def enable_plugin(self, plugin_name: str) -> None:
 
         # Our config file doesn't play nicely with some characters
         if "=" in plugin_name:
@@ -704,8 +711,8 @@ class PluginHandler:
 
             # Legacy commands
             for command_interface, attribute_name, plugin_commands in (
-                ("chatroom", "__publiccommands__", plugin.__publiccommands__),
-                ("private_chat", "__privatecommands__", plugin.__privatecommands__)
+                (CommandInterface.CHATROOM, "__publiccommands__", plugin.__publiccommands__),
+                (CommandInterface.PRIVATE_CHAT, "__privatecommands__", plugin.__privatecommands__)
             ):
                 interface_commands = self.commands.get(command_interface)
 
@@ -727,7 +734,7 @@ class PluginHandler:
             log.add(_("Failed to load plugin %(name)s") + "\n%(trace)s",
                     {"name": plugin_name, "trace": format_exc()})
 
-    def disable_plugin(self, plugin_name, is_permanent=True):
+    def disable_plugin(self, plugin_name: str, is_permanent: bool = True) -> None:
 
         if plugin_name == "core_commands":
             return
@@ -753,8 +760,8 @@ class PluginHandler:
 
             # Legacy commands
             for command_interface, plugin_commands in (
-                ("chatroom", plugin.__publiccommands__),
-                ("private_chat", plugin.__privatecommands__)
+                (CommandInterface.CHATROOM, plugin.__publiccommands__),
+                (CommandInterface.PRIVATE_CHAT, plugin.__privatecommands__)
             ):
                 interface_commands = self.commands.get(command_interface)
 
@@ -808,7 +815,7 @@ class PluginHandler:
             del self.loaded_plugins[plugin_name]
             del plugin
 
-    def toggle_plugin(self, plugin_name):
+    def toggle_plugin(self, plugin_name: str) -> None:
 
         enabled = self.is_plugin_loaded(plugin_name)
 
@@ -818,14 +825,14 @@ class PluginHandler:
 
         self.enable_plugin(plugin_name)
 
-    def reload_plugin(self, plugin_name):
+    def reload_plugin(self, plugin_name: str) -> None:
         self.disable_plugin(plugin_name)
         self.enable_plugin(plugin_name)
 
-    def is_plugin_loaded(self, plugin_name):
+    def is_plugin_loaded(self, plugin_name: str) -> bool:
         return plugin_name in self.loaded_plugins
 
-    def is_plugin_failed(self, plugin_name):
+    def is_plugin_failed(self, plugin_name: str) -> bool:
 
         if not config.sections["plugins"]["enable"]:
             return False
@@ -835,7 +842,7 @@ class PluginHandler:
             and not self.is_plugin_loaded(plugin_name)
         )
 
-    def get_plugin_metasettings(self, plugin_name):
+    def get_plugin_metasettings(self, plugin_name: str):
 
         if self.is_plugin_loaded(plugin_name):
             plugin = self.loaded_plugins[plugin_name]
@@ -845,7 +852,7 @@ class PluginHandler:
 
         return None
 
-    def get_plugin_info(self, plugin_name):
+    def get_plugin_info(self, plugin_name: str):
 
         plugin_info = {}
         plugin_path = self.get_plugin_path(plugin_name)
@@ -874,10 +881,10 @@ class PluginHandler:
 
         return plugin_info
 
-    def get_plugin_human_name(self, plugin_name):
+    def get_plugin_human_name(self, plugin_name: str) -> str:
 
         try:
-            info = core.pluginhandler.get_plugin_info(plugin_name)
+            info = self.get_plugin_info(plugin_name)
             plugin_human_name = info.get("Name", plugin_name)
 
         except OSError:
@@ -886,7 +893,7 @@ class PluginHandler:
         return plugin_human_name
 
     @staticmethod
-    def show_plugin_error(plugin_name, error):
+    def show_plugin_error(plugin_name: str, error: Exception) -> None:
 
         from traceback import format_tb
 
@@ -897,7 +904,7 @@ class PluginHandler:
             "trace": "".join(format_tb(error.__traceback__))
         })
 
-    def load_plugin_settings(self, plugin):
+    def load_plugin_settings(self, plugin: BasePlugin) -> None:
 
         plugin_name = plugin.internal_name.lower()
 
@@ -917,7 +924,7 @@ class PluginHandler:
         # Persist plugin settings in the config
         config.sections["plugins"][plugin_name] = plugin.settings
 
-    def reset_plugin_settings(self, plugin_name):
+    def reset_plugin_settings(self, plugin_name: str):
 
         plugin_human_name = self.get_plugin_human_name(plugin_name)
 
@@ -930,13 +937,13 @@ class PluginHandler:
 
         log.add(_("Restored default settings for plugin %(name)s"), {"name": plugin_human_name})
 
-    def get_command_list(self, command_interface):
+    def get_command_list(self, command_interface) -> list[str]:
         """Returns a list of every command and alias available.
 
         Currently used for auto-completion in chats.
         """
 
-        commands = []
+        commands: list[str] = []
 
         for command, data in self.commands.get(command_interface).items():
             commands.append(f"/{command} ")
@@ -981,16 +988,16 @@ class PluginHandler:
 
         return command_groups
 
-    def trigger_chatroom_command_event(self, room, command, args):
+    def trigger_chatroom_command_event(self, room, command: str, args):
         return self._trigger_command(command, args, room=room)
 
-    def trigger_private_chat_command_event(self, user, command, args):
+    def trigger_private_chat_command_event(self, user, command: str, args):
         return self._trigger_command(command, args, user=user)
 
-    def trigger_cli_command_event(self, command, args):
+    def trigger_cli_command_event(self, command: str, args):
         return self._trigger_command(command, args)
 
-    def _trigger_command(self, command, args, user=None, room=None):
+    def _trigger_command(self, command: str, args, user=None, room=None):
 
         plugin = None
         command_found = False
@@ -1001,15 +1008,15 @@ class PluginHandler:
                 continue
 
             if room is not None:
-                self.command_source = ("chatroom", room)
+                self.command_source = (CommandInterface.CHATROOM, room)
                 legacy_commands = plugin.__publiccommands__
 
             elif user is not None:
-                self.command_source = ("private_chat", user)
+                self.command_source = (CommandInterface.PRIVATE_CHAT, user)
                 legacy_commands = plugin.__privatecommands__
 
             else:
-                self.command_source = ("cli", None)
+                self.command_source = (CommandInterface.CLI, None)
                 legacy_commands = []
 
             try:
@@ -1098,7 +1105,7 @@ class PluginHandler:
         self.command_source = None
         return is_successful
 
-    def _trigger_event(self, function_name, args):
+    def _trigger_event(self, function_name: str, args):
         """Triggers an event for the plugins.
 
         Since events and notifications are precisely the same except for
@@ -1135,124 +1142,124 @@ class PluginHandler:
 
         return args
 
-    def search_request_notification(self, searchterm, user, token):
-        self._trigger_event("search_request_notification", (searchterm, user, token))
+    def search_request_notification(self, search_term, user, token: int) -> None:
+        self._trigger_event("search_request_notification", (search_term, user, token))
 
-    def distrib_search_notification(self, searchterm, user, token):
-        self._trigger_event("distrib_search_notification", (searchterm, user, token))
+    def distrib_search_notification(self, search_term, user, token: int) -> None:
+        self._trigger_event("distrib_search_notification", (search_term, user, token))
 
-    def public_room_message_notification(self, room, user, line):
-        self._trigger_event("public_room_message_notification", (room, user, line))
+    def public_room_message_notification(self, room, user, message) -> None:
+        self._trigger_event("public_room_message_notification", (room, user, message))
 
-    def incoming_private_chat_event(self, user, line):
-        return self._trigger_event("incoming_private_chat_event", (user, line))
+    def incoming_private_chat_event(self, user, message):
+        return self._trigger_event("incoming_private_chat_event", (user, message))
 
-    def incoming_private_chat_notification(self, user, line):
-        self._trigger_event("incoming_private_chat_notification", (user, line))
+    def incoming_private_chat_notification(self, user, message) -> None:
+        self._trigger_event("incoming_private_chat_notification", (user, message))
 
-    def incoming_public_chat_event(self, room, user, line):
-        return self._trigger_event("incoming_public_chat_event", (room, user, line))
+    def incoming_public_chat_event(self, room, user, message):
+        return self._trigger_event("incoming_public_chat_event", (room, user, message))
 
-    def incoming_public_chat_notification(self, room, user, line):
-        self._trigger_event("incoming_public_chat_notification", (room, user, line))
+    def incoming_public_chat_notification(self, room, user, message) -> None:
+        self._trigger_event("incoming_public_chat_notification", (room, user, message))
 
-    def outgoing_private_chat_event(self, user, line):
-        return self._trigger_event("outgoing_private_chat_event", (user, line))
+    def outgoing_private_chat_event(self, user, message):
+        return self._trigger_event("outgoing_private_chat_event", (user, message))
 
-    def outgoing_private_chat_notification(self, user, line):
-        self._trigger_event("outgoing_private_chat_notification", (user, line))
+    def outgoing_private_chat_notification(self, user, message) -> None:
+        self._trigger_event("outgoing_private_chat_notification", (user, message))
 
-    def outgoing_public_chat_event(self, room, line):
-        return self._trigger_event("outgoing_public_chat_event", (room, line))
+    def outgoing_public_chat_event(self, room, message):
+        return self._trigger_event("outgoing_public_chat_event", (room, message))
 
-    def outgoing_public_chat_notification(self, room, line):
-        self._trigger_event("outgoing_public_chat_notification", (room, line))
+    def outgoing_public_chat_notification(self, room, message) -> None:
+        self._trigger_event("outgoing_public_chat_notification", (room, message))
 
-    def outgoing_global_search_event(self, text):
-        return self._trigger_event("outgoing_global_search_event", (text,))
+    def outgoing_global_search_event(self, search_term):
+        return self._trigger_event("outgoing_global_search_event", (search_term,))
 
-    def outgoing_room_search_event(self, rooms, text):
-        return self._trigger_event("outgoing_room_search_event", (rooms, text))
+    def outgoing_room_search_event(self, room, search_term):
+        return self._trigger_event("outgoing_room_search_event", (room, search_term))
 
-    def outgoing_buddy_search_event(self, text):
-        return self._trigger_event("outgoing_buddy_search_event", (text,))
+    def outgoing_buddy_search_event(self, search_term):
+        return self._trigger_event("outgoing_buddy_search_event", (search_term,))
 
-    def outgoing_user_search_event(self, users, text):
-        return self._trigger_event("outgoing_user_search_event", (users, text))
+    def outgoing_user_search_event(self, users, search_term):
+        return self._trigger_event("outgoing_user_search_event", (users, search_term))
 
-    def outgoing_wishlist_search_event(self, text):
-        return self._trigger_event("outgoing_wishlist_search_event", (text,))
+    def outgoing_wishlist_search_event(self, search_term):
+        return self._trigger_event("outgoing_wishlist_search_event", (search_term,))
 
-    def user_resolve_notification(self, user, ip_address, port, country=None):
+    def user_resolve_notification(self, user, ip_address, port, country_code=None) -> None:
         """Notification for user IP:Port resolving.
 
         Note that country is only set when the user requested the
         resolving
         """
-        self._trigger_event("user_resolve_notification", (user, ip_address, port, country))
+        self._trigger_event("user_resolve_notification", (user, ip_address, port, country_code))
 
-    def server_connect_notification(self):
+    def server_connect_notification(self) -> None:
         self._trigger_event("server_connect_notification", (),)
 
-    def server_disconnect_notification(self, userchoice):
-        self._trigger_event("server_disconnect_notification", (userchoice, ))
+    def server_disconnect_notification(self, is_manual) -> None:
+        self._trigger_event("server_disconnect_notification", (is_manual, ))
 
-    def join_chatroom_notification(self, room):
+    def join_chatroom_notification(self, room) -> None:
         self._trigger_event("join_chatroom_notification", (room,))
 
-    def leave_chatroom_notification(self, room):
+    def leave_chatroom_notification(self, room) -> None:
         self._trigger_event("leave_chatroom_notification", (room,))
 
-    def user_join_chatroom_notification(self, room, user):
+    def user_join_chatroom_notification(self, room, user) -> None:
         self._trigger_event("user_join_chatroom_notification", (room, user,))
 
-    def user_leave_chatroom_notification(self, room, user):
+    def user_leave_chatroom_notification(self, room, user) -> None:
         self._trigger_event("user_leave_chatroom_notification", (room, user,))
 
-    def private_room_membership_granted_notification(self, room):
+    def private_room_membership_granted_notification(self, room) -> None:
         self._trigger_event("private_room_membership_granted_notification", (room,))
 
-    def private_room_membership_revoked_notification(self, room):
+    def private_room_membership_revoked_notification(self, room) -> None:
         self._trigger_event("private_room_membership_revoked_notification", (room,))
 
-    def private_room_member_added_notification(self, room, user):
+    def private_room_member_added_notification(self, room, user) -> None:
         self._trigger_event("private_room_member_added_notification", (room, user,))
 
-    def private_room_member_removed_notification(self, room, user):
+    def private_room_member_removed_notification(self, room, user) -> None:
         self._trigger_event("private_room_member_removed_notification", (room, user,))
 
-    def private_room_operatorship_granted_notification(self, room):
+    def private_room_operatorship_granted_notification(self, room) -> None:
         self._trigger_event("private_room_operatorship_granted_notification", (room,))
 
-    def private_room_operatorship_revoked_notification(self, room):
+    def private_room_operatorship_revoked_notification(self, room) -> None:
         self._trigger_event("private_room_operatorship_revoked_notification", (room,))
 
-    def private_room_operator_added_notification(self, room, user):
+    def private_room_operator_added_notification(self, room, user) -> None:
         self._trigger_event("private_room_operator_added_notification", (room, user,))
 
-    def private_room_operator_removed_notification(self, room, user):
+    def private_room_operator_removed_notification(self, room, user) -> None:
         self._trigger_event("private_room_operator_removed_notification", (room, user,))
 
-    def user_stats_notification(self, user, stats):
+    def user_stats_notification(self, user, stats) -> None:
         self._trigger_event("user_stats_notification", (user, stats))
 
-    def user_status_notification(self, user, status, privileged):
+    def user_status_notification(self, user, status, privileged) -> None:
         self._trigger_event("user_status_notification", (user, status, privileged))
 
-    def upload_queued_notification(self, user, virtual_path, real_path):
+    def upload_queued_notification(self, user, virtual_path: str, real_path) -> None:
         self._trigger_event("upload_queued_notification", (user, virtual_path, real_path))
 
-    def upload_started_notification(self, user, virtual_path, real_path):
+    def upload_started_notification(self, user, virtual_path: str, real_path: str) -> None:
         self._trigger_event("upload_started_notification", (user, virtual_path, real_path))
 
-    def upload_finished_notification(self, user, virtual_path, real_path):
+    def upload_finished_notification(self, user, virtual_path: str, real_path: str) -> None:
         self._trigger_event("upload_finished_notification", (user, virtual_path, real_path))
 
-    def download_started_notification(self, user, virtual_path, real_path):
+    def download_started_notification(self, user, virtual_path: str, real_path: str) -> None:
         self._trigger_event("download_started_notification", (user, virtual_path, real_path))
 
-    def download_finished_notification(self, user, virtual_path, real_path):
+    def download_finished_notification(self, user, virtual_path: str, real_path) -> None:
         self._trigger_event("download_finished_notification", (user, virtual_path, real_path))
 
-    def shutdown_notification(self):
-        self._trigger_event("shutdown_notification", (),)
+    def shutdown_notification(self) -> None:
+        self._trigger_event("shutdown_notification", ())

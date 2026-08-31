@@ -6,96 +6,95 @@
 # SPDX-FileCopyrightText: 2003-2004 Hyriand <hyriand@thegraveyard.org>
 # SPDX-License-Identifier: GPL-3.0-or-later
 
+from __future__ import annotations
+
 import json
 import os
 import time
 
+from dataclasses import dataclass, field
+from enum import StrEnum
 from itertools import islice
 from operator import itemgetter
 from shlex import shlex
+from typing import cast
 
 from pynicotine.config import config
 from pynicotine.core import core
-from pynicotine.events import events
+from pynicotine.events import StopEventPropagation, events
 from pynicotine.logfacility import log
-from pynicotine.shares import PermissionLevel
-from pynicotine.slskmessages import AddAllowedResponse
-from pynicotine.slskmessages import FileSearch
-from pynicotine.slskmessages import FileSearchResponse
-from pynicotine.slskmessages import increment_token
-from pynicotine.slskmessages import initial_token
-from pynicotine.slskmessages import RemoveAllowedResponse
-from pynicotine.slskmessages import RoomSearch
-from pynicotine.slskmessages import UserSearch
-from pynicotine.slskmessages import UserStatus
-from pynicotine.slskmessages import WishlistSearch
-from pynicotine.utils import TRANSLATE_PUNCTUATION
-from pynicotine.utils import encode_path
-from pynicotine.utils import human_duration_approx
-from pynicotine.utils import humanize
-from pynicotine.utils import load_file
-from pynicotine.utils import write_file_and_backup
+from pynicotine.shares import FileInfo, PermissionLevel
+from pynicotine.slskmessages import (
+    AddAllowedResponse,
+    DistribSearch,
+    ExcludedSearchPhrases,
+    FileSearch,
+    FileSearchResponse,
+    Login,
+    RemoveAllowedResponse,
+    RoomSearch,
+    UserSearch,
+    UserStatus,
+    WishlistInterval,
+    WishlistSearch,
+    increment_token,
+    initial_token
+)
+from pynicotine.utils import (
+    TRANSLATE_PUNCTUATION,
+    encode_path,
+    human_duration_approx,
+    humanize,
+    load_file,
+    write_file_and_backup
+)
 
 
-class ResultFilterMode:
+class SearchMode(StrEnum):
+    GLOBAL = "global"
+    ROOMS = "rooms"
+    BUDDIES = "buddies"
+    USER = "user"
+    WISHLIST = "wishlist"
+
+
+class ResultFilterMode(StrEnum):
     NONE = "none"
     CUSTOM = "custom"
 
 
+@dataclass(slots=True, eq=False)
 class SearchRequest:
-    __slots__ = ("token", "term", "term_sanitized", "term_transmitted", "included_words", "excluded_words",
-                 "mode", "room", "users")
-
-    def __init__(self, token=None, term=None, term_sanitized=None, term_transmitted=None, included_words=None,
-                 excluded_words=None, mode="global", room=None, users=None):
-
-        self.token = token
-        self.term = term
-        self.term_sanitized = term_sanitized
-        self.term_transmitted = term_transmitted
-        self.included_words = included_words
-        self.excluded_words = excluded_words
-        self.mode = mode
-        self.room = room
-        self.users = users
+    token: int
+    term: str
+    term_sanitized: str
+    term_transmitted: str
+    included_words: list[str]
+    excluded_words: list[str]
+    mode: SearchMode
+    room: str | None = None
+    users: list[str] = field(default_factory=list)
 
 
+@dataclass(slots=True, eq=False, kw_only=True)
 class WishSearchRequest(SearchRequest):
-    __slots__ = ("auto_search", "filter_mode", "time_added", "is_ignored", "custom_filters", "ignored_users")
-
-    def __init__(self, *args, auto_search=True, filter_mode=ResultFilterMode.NONE, time_added=None,
-                 custom_filters=None, ignored_users=None, **kwargs):
-
-        super().__init__(*args, **kwargs)
-
-        self.auto_search = auto_search
-        self.filter_mode = filter_mode
-        self.time_added = time_added
-        self.custom_filters = custom_filters
-        self.ignored_users = ignored_users
-        self.mode = "wishlist"
-        self.is_ignored = True
-
-        if time_added is None:
-            self.time_added = int(time.time())
-
-        if custom_filters is None:
-            self.custom_filters = []
-
-        if ignored_users is None:
-            self.ignored_users = set()
+    auto_search: bool
+    filter_mode: ResultFilterMode
+    time_added: int
+    custom_filters: list[str | bool] = field(default_factory=list)
+    ignored_users: set[str] = field(default_factory=set)
+    is_ignored: bool = True
+    mode: SearchMode = field(init=False, default=SearchMode.WISHLIST)
 
     @property
-    def num_active_filters(self):
+    def num_active_filters(self) -> int:
 
-        num_filters = 0
+        return (
+            sum(1 for custom_filter in self.custom_filters if custom_filter)
+            if self.filter_mode == ResultFilterMode.CUSTOM else 0
+        )
 
-        if self.filter_mode == ResultFilterMode.CUSTOM:
-            num_filters = sum(1 for filter in self.custom_filters if filter)
-
-        return num_filters
-
-    def as_dict(self):
+    def serialize(self):
 
         return {
             "term": self.term,
@@ -122,7 +121,7 @@ class Search:
 
     def __init__(self):
 
-        self.searches = {}
+        self.searches: dict[int, SearchRequest] = {}
         self.excluded_phrases = []
         self.wishlist = {}
         self.wishlist_file_path = os.path.join(config.data_folder_path, "wishlist.json")
@@ -146,7 +145,7 @@ class Search:
         ):
             events.connect(event_name, callback)
 
-    def _start(self):
+    def _start(self) -> None:
 
         self._load_wishlist()
         self._allow_saving_wishlist = True
@@ -154,13 +153,13 @@ class Search:
         # Save wishlist every 3 minutes
         events.schedule(delay=180, callback=self._save_wishlist, repeat=True)
 
-    def _quit(self):
+    def _quit(self) -> None:
 
         self._save_wishlist()
         self.remove_all_searches()
         self._allow_saving_wishlist = False
 
-    def _server_login(self, msg):
+    def _server_login(self, msg: Login) -> None:
 
         if not msg.success:
             return
@@ -169,7 +168,7 @@ class Search:
             log.add_search(("Search responses disabled in preferences, ignoring search "
                             "requests from other users"))
 
-    def _server_disconnect(self, _msg):
+    def _server_disconnect(self, _msg) -> None:
 
         self.excluded_phrases.clear()
         self._own_tokens.clear()
@@ -180,7 +179,7 @@ class Search:
     # Load Wishlist #
 
     @staticmethod
-    def _load_wishlist_file(wishlist_file):
+    def _load_wishlist_file(wishlist_file: str):
 
         wishlist_file = encode_path(wishlist_file)
 
@@ -190,7 +189,7 @@ class Search:
         with open(wishlist_file, encoding="utf-8") as handle:
             return json.load(handle)
 
-    def _load_wishlist(self):
+    def _load_wishlist(self) -> None:
 
         items = load_file(self.wishlist_file_path, self._load_wishlist_file)
         current_time = time.time()
@@ -222,16 +221,19 @@ class Search:
     # Outgoing Search Requests #
 
     @staticmethod
-    def add_allowed_token(token):
+    def add_allowed_token(token: int) -> None:
         """Allow parsing search result messages for a search ID."""
         core.send_message_to_network_thread(AddAllowedResponse(FileSearchResponse, token))
 
     @staticmethod
-    def remove_allowed_token(token):
+    def remove_allowed_token(token: int) -> None:
         """Disallow parsing search result messages for a search ID."""
         core.send_message_to_network_thread(RemoveAllowedResponse(FileSearchResponse, token))
 
-    def do_search(self, search_term, mode, room=None, users=None, switch_page=True):
+    def do_search(
+        self, search_term: str, mode: SearchMode, room: str | None = None, users: list[str] | None = None,
+        switch_page: bool = True
+    ) -> None:
 
         # Validate search term and run it through plugins
         search_term, room, users = self._process_search_term(search_term, mode, room, users)
@@ -255,7 +257,7 @@ class Search:
         events.emit("add-search", search.token, search, switch_page)
         self.send_search_request(search.token)
 
-    def send_search_request(self, token):
+    def send_search_request(self, token: int) -> None:
 
         search = self.searches.get(token)
 
@@ -268,19 +270,19 @@ class Search:
 
         self.add_allowed_token(token)
 
-        if search.mode in {"global", "wishlist"}:
+        if search.mode in {SearchMode.GLOBAL, SearchMode.WISHLIST}:
             self._send_global_search_request(search)
 
-        elif search.mode == "rooms":
+        elif search.mode == SearchMode.ROOMS:
             self._send_rooms_search_request(search)
 
-        elif search.mode == "buddies":
+        elif search.mode == SearchMode.BUDDIES:
             self._send_buddies_search_request(search)
 
-        elif search.mode == "user":
+        elif search.mode == SearchMode.USER:
             self._send_peer_search_request(search)
 
-    def remove_search(self, token):
+    def remove_search(self, token: int) -> None:
 
         self.remove_allowed_token(token)
         search = self.searches.get(token)
@@ -295,14 +297,14 @@ class Search:
 
         events.emit("remove-search", token)
 
-    def remove_all_searches(self):
+    def remove_all_searches(self) -> None:
         for token in self.searches.copy():
             self.remove_search(token)
 
-    def show_search(self, token):
+    def show_search(self, token: int) -> None:
         events.emit("show-search", token)
 
-    def add_wish(self, wish, auto_search=True):
+    def add_wish(self, wish, auto_search: bool = True) -> None:
 
         if not wish:
             return
@@ -314,8 +316,8 @@ class Search:
 
         events.emit("add-wish", wish)
 
-    def update_wish_filters(self, wish, filter_in="", filter_out="", size="", bitrate="", has_free_slot=False,
-                            country="", file_type="", length="", is_public=False):
+    def update_wish_filters(self, wish, filter_in="", filter_out="", size="", bitrate="", has_free_slot: bool = False,
+                            country="", file_type="", length="", is_public: bool = False) -> None:
 
         search = self.wishlist.get(wish)
 
@@ -338,7 +340,7 @@ class Search:
 
         events.emit("update-wish-filters", wish)
 
-    def clear_wish_filters(self, wish):
+    def clear_wish_filters(self, wish) -> None:
 
         search = self.wishlist.get(wish)
 
@@ -350,7 +352,7 @@ class Search:
 
         events.emit("clear-wish-filters", wish)
 
-    def remove_wish(self, wish):
+    def remove_wish(self, wish) -> None:
 
         if wish not in self.wishlist:
             return
@@ -362,35 +364,52 @@ class Search:
 
         events.emit("remove-wish", wish)
 
-    def is_wish(self, wish):
+    def is_wish(self, wish) -> bool:
         return wish in self.wishlist
 
-    def _add_search(self, token, search_term, mode, room=None, users=None):
+    def _add_search(self, token: int, search_term: str, mode: SearchMode, room=None, users=None) -> SearchRequest:
 
         term_sanitized, term_transmitted, included_words, excluded_words = self._sanitize_search_term(search_term)
 
         self.searches[token] = search = SearchRequest(
-            token=token, term=search_term, term_sanitized=term_sanitized, term_transmitted=term_transmitted,
-            included_words=included_words, excluded_words=excluded_words, mode=mode, room=room, users=users
+            token=token,
+            term=search_term,
+            term_sanitized=term_sanitized,
+            term_transmitted=term_transmitted,
+            included_words=included_words,
+            excluded_words=excluded_words,
+            mode=mode,
+            room=room,
+            users=users or []
         )
 
         return search
 
-    def _add_wish_search(self, token, search_term, auto_search=True, filter_mode=ResultFilterMode.NONE,
-                         time_added=None, custom_filters=None, ignored_users=None):
+    def _add_wish_search(
+        self, token: int, search_term: str, auto_search: bool = True,
+        filter_mode: ResultFilterMode = ResultFilterMode.NONE, time_added=None,
+        custom_filters=None, ignored_users=None
+    ) -> WishSearchRequest:
 
         term_sanitized, term_transmitted, included_words, excluded_words = self._sanitize_search_term(search_term)
 
         self.wishlist[search_term] = self.searches[token] = search = WishSearchRequest(
-            token=token, term=search_term, term_sanitized=term_sanitized, term_transmitted=term_transmitted,
-            included_words=included_words, excluded_words=excluded_words, auto_search=auto_search,
-            filter_mode=filter_mode, time_added=time_added, custom_filters=custom_filters,
-            ignored_users=ignored_users
+            token=token,
+            term=search_term,
+            term_sanitized=term_sanitized,
+            term_transmitted=term_transmitted,
+            included_words=included_words,
+            excluded_words=excluded_words,
+            auto_search=auto_search,
+            filter_mode=filter_mode,
+            time_added=time_added or int(time.time()),
+            custom_filters=custom_filters or [],
+            ignored_users=ignored_users or set()
         )
 
         return search
 
-    def _sanitize_search_term(self, search_term):
+    def _sanitize_search_term(self, search_term: str):
 
         included_words = []
         excluded_words = []
@@ -462,17 +481,17 @@ class Search:
 
         return search_term, search_term_transmitted, included_words, excluded_words
 
-    def _process_search_term(self, search_term, mode, room=None, users=None):
+    def _process_search_term(self, search_term: str, mode: SearchMode, room=None, users=None):
 
         search_term = search_term.strip()
 
-        if mode == "global":
+        if mode == SearchMode.GLOBAL:
             feedback = core.pluginhandler.outgoing_global_search_event(search_term)
 
             if feedback is not None:
                 search_term = feedback[0]
 
-        elif mode == "rooms":
+        elif mode == SearchMode.ROOMS:
             if not room:
                 room = next(iter(config.defaults["server"]["autojoin"]), None)
 
@@ -481,13 +500,13 @@ class Search:
             if feedback is not None:
                 room, search_term = feedback
 
-        elif mode == "buddies":
+        elif mode == SearchMode.BUDDIES:
             feedback = core.pluginhandler.outgoing_buddy_search_event(search_term)
 
             if feedback is not None:
                 search_term = feedback[0]
 
-        elif mode == "user":
+        elif mode == SearchMode.USER:
             if not users:
                 users = [core.users.login_username or config.sections["server"]["login"]]
 
@@ -496,48 +515,58 @@ class Search:
             if feedback is not None:
                 users, search_term = feedback
 
-        elif mode == "wishlist":
+        elif mode == SearchMode.WISHLIST:
             feedback = core.pluginhandler.outgoing_wishlist_search_event(search_term)
 
             if feedback is not None:
                 search_term = feedback[0]
 
-        else:
-            log.add("Unknown search mode, not using plugin system. Fix me!")
-
         return search_term, room, users
 
-    def _send_global_search_request(self, search):
-        core.send_message_to_server(FileSearch(search.token, search.term_transmitted))
+    def _send_global_search_request(self, search: SearchRequest) -> None:
+        core.send_message_to_server(FileSearch(token=search.token, search_term=search.term_transmitted))
 
-    def _send_rooms_search_request(self, search):
-        core.send_message_to_server(RoomSearch(search.room, search.token, search.term_transmitted))
+    def _send_rooms_search_request(self, search: SearchRequest) -> None:
 
-    def _send_buddies_search_request(self, search):
+        core.send_message_to_server(RoomSearch(
+            room_name=search.room,
+            token=search.token,
+            search_term=search.term_transmitted
+        ))
+
+    def _send_buddies_search_request(self, search: SearchRequest) -> None:
         for username in core.buddies.users:
-            core.send_message_to_server(UserSearch(username, search.token, search.term_transmitted))
+            core.send_message_to_server(UserSearch(
+                username=username,
+                token=search.token,
+                search_term=search.term_transmitted
+            ))
 
-    def _send_peer_search_request(self, search):
+    def _send_peer_search_request(self, search: SearchRequest) -> None:
 
         for username in search.users:
             if username == core.users.login_username:
                 self._own_tokens.add(search.token)
 
-            core.send_message_to_server(UserSearch(username, search.token, search.term_transmitted))
+            core.send_message_to_server(UserSearch(
+                username=username,
+                token=search.token,
+                search_term=search.term_transmitted
+            ))
 
-    def _do_wishlist_search(self, search):
+    def _do_wishlist_search(self, search: SearchRequest) -> None:
 
-        text, _room, _users = self._process_search_term(search.term_transmitted, mode="wishlist")
+        search_term, _room, _users = self._process_search_term(search.term_transmitted, mode=SearchMode.WISHLIST)
 
-        if not text:
+        if not search_term:
             return
 
-        log.add_search(_('Searching for wishlist item "%s"'), text)
+        log.add_search(_('Searching for wishlist item "%s"'), search_term)
 
         self.add_allowed_token(search.token)
-        core.send_message_to_server(WishlistSearch(search.token, text))
+        core.send_message_to_server(WishlistSearch(token=search.token, search_term=search_term))
 
-    def _do_next_wishlist_search(self):
+    def _do_next_wishlist_search(self) -> None:
 
         search = None
         nth_search = 0
@@ -556,7 +585,7 @@ class Search:
             search.is_ignored = False
             self._do_wishlist_search(search)
 
-    def _save_wishlist_callback(self, file_handle):
+    def _save_wishlist_callback(self, file_handle) -> None:
 
         # Dump every transfer to the file individually to avoid large memory usage
         json_encoder = json.JSONEncoder(check_circular=False, ensure_ascii=False)
@@ -570,7 +599,7 @@ class Search:
             else:
                 file_handle.write(",\n")
 
-            file_handle.write(json_encoder.encode(search.as_dict()))
+            file_handle.write(json_encoder.encode(search.serialize()))
 
         file_handle.write("]")
 
@@ -578,7 +607,7 @@ class Search:
         config.sections["server"]["autosearch"].reverse()
         config.write_configuration()
 
-    def _save_wishlist(self):
+    def _save_wishlist(self) -> None:
 
         if not self._allow_saving_wishlist:
             return
@@ -586,7 +615,7 @@ class Search:
         config.create_data_folder()
         write_file_and_backup(self.wishlist_file_path, self._save_wishlist_callback)
 
-    def _set_wishlist_interval(self, msg):
+    def _set_wishlist_interval(self, msg: WishlistInterval) -> None:
         """Server code 104."""
 
         self.wishlist_interval = msg.seconds
@@ -600,7 +629,7 @@ class Search:
             self._wishlist_timer_id = events.schedule(
                 delay=self.wishlist_interval, callback=self._do_next_wishlist_search, repeat=True)
 
-    def _excluded_search_phrases(self, msg):
+    def _excluded_search_phrases(self, msg: ExcludedSearchPhrases) -> None:
         """Server code 160."""
 
         if self.excluded_phrases and self.excluded_phrases != msg.phrases:
@@ -618,51 +647,45 @@ class Search:
             }
         )
 
-    def _file_search_response(self, msg):
+    def _file_search_response(self, msg: FileSearchResponse) -> None:
         """Peer code 9."""
 
-        if msg.list is None:
+        if msg.is_rejected:
             # Response was rejected
-            msg.token = None
-            return
+            raise StopEventPropagation()
 
         search = self.searches.get(msg.token)
         username = msg.username
 
         if search is None:
-            msg.token = None
-            return
+            raise StopEventPropagation()
 
         if isinstance(search, WishSearchRequest) and (search.is_ignored or username in search.ignored_users):
-            msg.token = None
-            return
-
-        ip_address, _port = msg.addr
+            raise StopEventPropagation()
 
         if core.network_filter.is_user_ignored(username):
-            msg.token = None
-            return
+            raise StopEventPropagation()
 
-        if core.network_filter.is_user_ip_ignored(username, ip_address):
-            msg.token = None
+        if core.network_filter.is_user_ip_ignored(username, msg.addr.ip):
+            raise StopEventPropagation()
 
-    def _file_search_request_server(self, msg):
+    def _file_search_request_server(self, msg: FileSearch) -> None:
         """Server code 26."""
 
-        self._process_search_request(msg.searchterm, msg.search_username, msg.token)
-        core.pluginhandler.search_request_notification(msg.searchterm, msg.search_username, msg.token)
+        self._process_search_request(msg.search_term, msg.search_username, msg.token)
+        core.pluginhandler.search_request_notification(msg.search_term, msg.search_username, msg.token)
 
-    def _file_search_request_distributed(self, msg):
+    def _file_search_request_distributed(self, msg: DistribSearch) -> None:
         """Distrib code 3."""
 
-        self._process_search_request(msg.searchterm, msg.search_username, msg.token)
-        core.pluginhandler.distrib_search_notification(msg.searchterm, msg.search_username, msg.token)
+        self._process_search_request(msg.search_term, msg.search_username, msg.token)
+        core.pluginhandler.distrib_search_notification(msg.search_term, msg.search_username, msg.token)
 
     # Incoming Search Requests #
 
-    def _append_file_info(self, file_list, fileinfo):
+    def _append_file_info(self, file_list: list[FileInfo], fileinfo: FileInfo) -> None:
 
-        file_path, *_unused = fileinfo
+        file_path = cast(str, fileinfo[0])
         file_path_lower = file_path.lower()
         excluded_phrase = next((phrase for phrase in self.excluded_phrases if phrase in file_path_lower), None)
 
@@ -677,7 +700,9 @@ class Search:
 
         file_list.append(fileinfo)
 
-    def _create_file_info_list(self, results, max_results, permission_level):
+    def _create_file_info_list(
+        self, results, max_results, permission_level
+    ) -> tuple[int, list[FileInfo], list[FileInfo]]:
         """Given a list of file indices, retrieve the file information for each index."""
 
         reveal_buddy_shares = config.sections["transfers"]["reveal_buddy_shares"]
@@ -685,8 +710,8 @@ class Search:
         is_buddy = (permission_level == PermissionLevel.BUDDY)
         is_trusted = (permission_level == PermissionLevel.TRUSTED)
 
-        fileinfos = []
-        private_fileinfos = []
+        fileinfos: list[FileInfo] = []
+        private_fileinfos: list[FileInfo] = []
         num_fileinfos = 0
 
         public_files = core.shares.share_dbs["public_files"]
@@ -729,7 +754,7 @@ class Search:
         return num_fileinfos, fileinfos, private_fileinfos
 
     @staticmethod
-    def _update_search_results(results, word_indices, excluded=False):
+    def _update_search_results(results, word_indices, excluded: bool = False):
         """Updates the search result list with indices for a new word."""
 
         if not word_indices:
@@ -757,7 +782,10 @@ class Search:
 
         return results
 
-    def _create_search_result_list(self, included_words, excluded_words, partial_words, max_results, word_index):
+    def _create_search_result_list(
+        self, included_words: set[str], excluded_words: set[str], partial_words: set[str],
+        max_results: int, word_index: dict[str, list[int]]
+    ):
         """Returns a list of common file indices for each word in a search
         term."""
 
@@ -829,7 +857,7 @@ class Search:
 
         return results
 
-    def _process_search_request(self, search_term, username, token):
+    def _process_search_request(self, search_term: str, username: str, token: int) -> None:
         """This section is accessed every time a search request arrives,
         several times per second.
 
@@ -879,8 +907,8 @@ class Search:
         search_term = search_term.lower()
 
         # Extract included/excluded/partial words from search term
-        excluded_words = set()
-        partial_words = set()
+        excluded_words: set[str] = set()
+        partial_words: set[str] = set()
 
         excluded_char = "-"
         partial_char = "*"
@@ -919,10 +947,10 @@ class Search:
         core.send_message_to_peer(username, FileSearchResponse(
             search_username=local_username,
             token=token,
-            shares=fileinfos,
-            freeulslots=core.uploads.is_new_upload_accepted(),
-            ulspeed=core.uploads.upload_speed,
-            inqueue=core.uploads.get_upload_queue_size(username),
+            slot_available=core.uploads.is_new_upload_accepted(),
+            upload_speed=core.uploads.upload_speed,
+            num_queued_uploads=core.uploads.get_upload_queue_size(username),
+            public_shares=fileinfos,
             private_shares=private_fileinfos
         ))
 

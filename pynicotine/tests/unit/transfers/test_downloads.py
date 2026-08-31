@@ -8,6 +8,8 @@ from unittest import TestCase
 
 from pynicotine.config import config
 from pynicotine.core import core
+from pynicotine.slskmessages import FileAttributes
+from pynicotine.slskmessages import SharedFile
 from pynicotine.transfers import TransferStatus
 from pynicotine.userbrowse import BrowsedUser
 
@@ -139,6 +141,23 @@ class DownloadsTest(TestCase):
         self.assertEqual(transfer.virtual_path, "Hello\\Path\\File.mp3")
         self.assertEqual(transfer.folder_path, config.data_folder_path)
 
+    def test_empty_basename(self):
+        """Verify that an appropriate basename is used if virtual path is empty."""
+
+        username = "abc"
+        virtual_path = ""
+        finished_folder_path = os.path.join(os.sep, "path", "to", "somewhere", "downloads")
+
+        # Incomplete download
+        incomplete_file_path = core.downloads.get_incomplete_download_file_path(username, virtual_path)
+        incomplete_basename = os.path.basename(incomplete_file_path)
+
+        self.assertEqual(incomplete_basename, "INCOMPLETE900150983cd24fb0d6963f7d28e17f72_")
+
+        # Finished download
+        finished_basename = core.downloads.get_download_basename(virtual_path, finished_folder_path)
+        self.assertEqual(finished_basename, "_")
+
     def test_long_basename(self):
         """Verify that the basename in download paths doesn't exceed 255 bytes.
 
@@ -237,31 +256,31 @@ class DownloadsTest(TestCase):
         browsed_user = core.userbrowse.users[username] = BrowsedUser(username)
         browsed_user.public_folders = dict([
             ("share", [
-                (1, "root1.mp3", 1000, "", {})
+                SharedFile(code=1, path="root1.mp3", size=1000, extension=None, attributes=FileAttributes())
             ]),
             ("share\\Music", [
-                (1, "music1.mp3", 1000000, "", {}),
-                (1, "music2.mp3", 2000000, "", {})
+                SharedFile(code=1, path="music1.mp3", size=1000000, extension=None, attributes=FileAttributes()),
+                SharedFile(code=1, path="music2.mp3", size=2000000, extension=None, attributes=FileAttributes())
             ]),
             ("share\\Soulseek", [
-                (1, "file1.mp3", 3000000, "", {}),
-                (1, "file2.mp3", 4000000, "", {})
+                SharedFile(code=1, path="file1.mp3", size=3000000, extension=None, attributes=FileAttributes()),
+                SharedFile(code=1, path="file2.mp3", size=4000000, extension=None, attributes=FileAttributes())
             ]),
             ("share\\Soulseek\\folder1", [
-                (1, "file3.mp3", 5000000, "", {})
+                SharedFile(code=1, path="file3.mp3", size=5000000, extension=None, attributes=FileAttributes())
             ]),
             ("share\\Soulseek\\folder1\\sub1", [
-                (1, "file4.mp3", 6000000, "", {})
+                SharedFile(code=1, path="file4.mp3", size=6000000, extension=None, attributes=FileAttributes())
             ]),
             ("share\\Soulseek\\folder2", [
-                (1, "file5.mp3", 7000000, "", {})
+                SharedFile(code=1, path="file5.mp3", size=7000000, extension=None, attributes=FileAttributes())
             ]),
             ("share\\Soulseek\\folder2\\sub2", [
-                (1, "file6.mp3", 8000000, "", {})
+                SharedFile(code=1, path="file6.mp3", size=8000000, extension=None, attributes=FileAttributes())
             ]),
             ("share\\SoulseekSecond", [
-                (1, "file7.mp3", 9000000, "", {}),
-                (1, "file8.mp3", 10000000, "", {})
+                SharedFile(code=1, path="file7.mp3", size=9000000, extension=None, attributes=FileAttributes()),
+                SharedFile(code=1, path="file8.mp3", size=10000000, extension=None, attributes=FileAttributes())
             ])
         ])
 

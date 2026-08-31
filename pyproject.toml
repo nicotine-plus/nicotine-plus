@@ -45,12 +45,12 @@ load-plugins = [
     "pylint.extensions.set_membership",
     "pylint.extensions.typing"
 ]
-py-version = "3.10"
+py-version = "3.11"
 
 [tool.pylint.design]
 max-args = 18
-max-attributes = 125
-max-bool-expr = 6
+max-attributes = 130
+max-bool-expr = 10
 max-branches = 40
 max-locals = 40
 max-positional-arguments = 15

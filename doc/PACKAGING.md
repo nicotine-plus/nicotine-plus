@@ -44,7 +44,7 @@ Generate the "upstream" tarball:
 
 ```sh
 python3 -m build --sdist
-mk-origtargz dist/nicotine-plus-*.tar.gz
+mk-origtargz dist/nicotine*.tar.gz
 ```
 
 Build the Debian package:
@@ -63,7 +63,7 @@ your own machine.
 ### Building a Frozen Application with cx_Freeze
 
 Follow the instructions on [installing MSYS2](https://www.msys2.org/#installation).
-Once MSYS2 is installed, launch the CLANG64 environment.
+Once MSYS2 is installed, launch the UCRT64 environment.
 
 Clone the `nicotine-plus` Git repository:
 

@@ -4,8 +4,6 @@
 import os
 import sys
 
-from pynicotine.logfacility import log
-
 
 def get_default_gtk_version():
 
@@ -29,7 +27,6 @@ def get_default_gtk_version():
             # If screen reader is enabled, use GTK 3 until treeviews have been ported to
             # Gtk.ColumnView. Gtk.TreeView doesn't support screen readers in GTK 4.
             if dbus_proxy.Get("(ss)", "org.a11y.Status", "IsEnabled"):
-                log.add_debug("Screen reader enabled, using GTK 3 for improved accessibility")
                 return "3"
 
         except GLib.Error:
@@ -46,19 +43,17 @@ def check_gtk_version(gtk_api_version, is_fallback=False):
 
     is_gtk3_supported = sys.platform not in {"darwin", "win32"}
 
-    if gtk_api_version == "3" and not is_gtk3_supported:
-        log.add("WARNING: Using GTK 3, which might not work properly on Windows and macOS. "
-                "GTK 4 will be required in the future.")
+    if not is_gtk3_supported and gtk_api_version == "3":
+        return _("%s is not supported on this operating system") % f"GTK {gtk_api_version}"
 
-    # Require minor version of GTK
+    pygobject_version = (3, 42, 2)
+
     if gtk_api_version == "4":
-        pygobject_version = (3, 42, 1)
         gtk_api_version_fallback = None
 
         if is_gtk3_supported:
             gtk_api_version_fallback = "3"
     else:
-        pygobject_version = (3, 38, 0)
         gtk_api_version = "3"
         gtk_api_version_fallback = "4"
 
@@ -83,6 +78,14 @@ def check_gtk_version(gtk_api_version, is_fallback=False):
 
     from gi.repository import Gtk  # pylint:disable=unused-import
 
+    if getattr(sys, "frozen", False):
+        # Override path to GTK translations in frozen binaries (cx_Freeze)
+        from pynicotine.i18n import bindtextdomain_c
+        bindtextdomain_c(
+            domain=f"gtk{gtk_api_version}0",
+            locale_path=os.path.join(os.path.dirname(sys.executable), "share", "locale")
+        )
+
     if sys.platform == "win32":
         # Ensure all Windows-specific APIs are available
         gi.require_version("GdkWin32", f"{gtk_api_version}.0")
@@ -98,7 +101,7 @@ def check_gtk_version(gtk_api_version, is_fallback=False):
     return None
 
 
-def run(hidden, ci_mode, isolated_mode, multi_instance):
+def run(argv, hidden, ci_mode, isolated_mode, multi_instance):
     """Run Nicotine+ GTK GUI."""
 
     if getattr(sys, "frozen", False):
@@ -186,14 +189,13 @@ def run(hidden, ci_mode, isolated_mode, multi_instance):
     error = check_gtk_version(gtk_api_version=os.environ.get("NICOTINE_GTK_VERSION", get_default_gtk_version()))
 
     if error:
-        log.add(error)
+        print(error)
         return 1
 
     from gi.repository import Gdk
 
     if not ci_mode and Gdk.Display.get_default() is None:
-        log.add(_("No graphical environment available, using headless (no GUI) mode"))
         return None
 
     from pynicotine.gtkgui.application import Application
-    return Application(hidden, ci_mode, isolated_mode, multi_instance).run()
+    return Application(hidden, ci_mode, isolated_mode, multi_instance).run(argv)

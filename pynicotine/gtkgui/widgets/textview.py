@@ -38,7 +38,8 @@ class TextView:
     URL_REGEX = re.compile("(\\w+\\://[^\\s]+)|(www\\.\\w+\\.[^\\s]+)|(mailto\\:[^\\s]+)")
 
     def __init__(self, parent, auto_scroll=False, parse_urls=True, editable=True,
-                 horizontal_margin=12, vertical_margin=8, pixels_above_lines=1, pixels_below_lines=1):
+                 horizontal_margin=12, vertical_margin=8, pixels_above_lines=1, pixels_below_lines=1,
+                 message_entry=None):
 
         self.widget = Gtk.TextView(
             accepts_tab=False, editable=editable,
@@ -69,6 +70,7 @@ class TextView:
 
         self.pressed_x = self.pressed_y = 0
         self.parse_urls = parse_urls
+        self.message_entry = message_entry
 
         if GTK_API_VERSION >= 4:
             self.textbuffer.set_enable_undo(editable)
@@ -98,6 +100,10 @@ class TextView:
         self.gesture_click_secondary.set_propagation_phase(Gtk.PropagationPhase.CAPTURE)
         self.gesture_click_secondary.set_button(Gdk.BUTTON_SECONDARY)
         self.gesture_click_secondary.connect("pressed", self.on_pressed_secondary)
+
+        if self.message_entry is not None:
+            Accelerator("Down", self.widget, self.on_page_down_accelerator)
+            Accelerator("Page_Down", self.widget, self.on_page_down_accelerator)
 
     def destroy(self):
 
@@ -261,7 +267,7 @@ class TextView:
     def clear(self):
         self.set_text("")
 
-    # Text Tags (Roomnames, Usernames, URLs)
+    # Text Tags (Room names, Usernames, URLs)
 
     def create_tag(self, color_id=None, primary_callback=None, secondary_callback=None, callback_arg=None, url=None):
 
@@ -270,21 +276,19 @@ class TextView:
         tag.secondary_callback = secondary_callback
         tag.callback_arg = callback_arg
         tag.url = url
+        tag.color_id = None
 
         if color_id:
-            self.update_tag(tag, color_id=color_id)
+            self.set_tag_color(tag, color_id)
 
         return tag
 
-    def update_tag(self, tag, color_id=None):
-
-        if color_id is not None:
-            tag.color_id = color_id
-
+    def set_tag_color(self, tag, color_id):
+        tag.color_id = color_id
         update_tag_visuals(tag)
 
     def update_tags(self):
-        self.textbuffer.get_tag_table().foreach(self.update_tag)
+        self.textbuffer.get_tag_table().foreach(update_tag_visuals)
 
     # Events #
 
@@ -359,16 +363,23 @@ class TextView:
 
         self.adjustment_value = new_value
 
+    def on_page_down_accelerator(self, *_args):
+        """Page_Down, Down: Give focus to text entry if already scrolled at the
+        bottom."""
+
+        if self.textbuffer.props.cursor_position >= self.textbuffer.get_char_count():
+            # Give focus to text entry upon scrolling down to the bottom
+            self.message_entry.grab_focus_without_selecting()
+
 
 class ChatView(TextView):
 
-    def __init__(self, *args, chat_entry=None, status_users=None, roomname_event=None, username_event=None, **kwargs):
+    def __init__(self, *args, status_users=None, room_name_event=None, username_event=None, **kwargs):
 
         super().__init__(*args, **kwargs)
 
         self.user_tags = self.status_users = {}
-        self.chat_entry = chat_entry
-        self.roomname_event = roomname_event
+        self.room_name_event = room_name_event
         self.username_event = username_event
 
         if status_users is not None:
@@ -388,11 +399,8 @@ class ChatView(TextView):
         # is slower than WORD, but it's good enough for our chat views.
         self.widget.set_wrap_mode(Gtk.WrapMode.WORD_CHAR)
 
-        Accelerator("Down", self.widget, self.on_page_down_accelerator)
-        Accelerator("Page_Down", self.widget, self.on_page_down_accelerator)
-
     def add_line(self, message, prepend=False, timestamp_format=None, message_type=None,
-                 timestamp=None, timestamp_string=None, roomname=None, username=None):
+                 timestamp=None, timestamp_string=None, room_name=None, username=None):
         """Append or prepend a new chat message line with name tags and links."""
 
         line = list(self._generate_chat_line(
@@ -401,13 +409,13 @@ class ChatView(TextView):
             timestamp_string=timestamp_string,
             timestamp=timestamp,
             timestamp_format=timestamp_format,
-            roomname=roomname,
+            room_name=room_name,
             username=username
         ))
         self._insert_line(line, prepend=prepend)
 
     def _generate_chat_line(self, message, timestamp_format=None, message_type=None,
-                            timestamp=None, timestamp_string=None, roomname=None, username=None):
+                            timestamp=None, timestamp_string=None, room_name=None, username=None):
         """Make a list of tuples [(text, tag),] for each element in line."""
 
         tag = self.type_tags.get(message_type)
@@ -418,13 +426,13 @@ class ChatView(TextView):
             yield (" ", tag)
 
         elif timestamp_string:
-            # Use original timestamp string from log file (plus roomname for global feed)
+            # Use original timestamp string from log file (plus room name for global feed)
             yield (timestamp_string, tag)
             yield (" ", tag)
 
-        # Tag roomname, only used in global room feed
-        if roomname:
-            yield (roomname, self.get_room_tag(roomname))
+        # Tag room name, only used in global room feed
+        if room_name:
+            yield (room_name, self.get_room_tag(room_name))
             yield (" | ", tag)
 
         # Tag username with popup menu and away/online/offline colors
@@ -497,8 +505,8 @@ class ChatView(TextView):
         super().clear()
         self.user_tags.clear()
 
-    def get_room_tag(self, roomname):
-        return self.create_tag("urlcolor", primary_callback=self.roomname_event, callback_arg=roomname)
+    def get_room_tag(self, room_name):
+        return self.create_tag("urlcolor", primary_callback=self.room_name_event, callback_arg=room_name)
 
     def get_user_tag(self, username):
 
@@ -521,16 +529,8 @@ class ChatView(TextView):
             status = core.users.statuses.get(username, UserStatus.OFFLINE)
 
         color = USER_STATUS_COLORS.get(status)
-        self.update_tag(self.user_tags[username], color)
+        self.set_tag_color(self.user_tags[username], color)
 
     def update_user_tags(self):
         for username in self.user_tags:
             self.update_user_tag(username)
-
-    def on_page_down_accelerator(self, *_args):
-        """Page_Down, Down: Give focus to text entry if already scrolled at the
-        bottom."""
-
-        if self.textbuffer.props.cursor_position >= self.textbuffer.get_char_count():
-            # Give focus to text entry upon scrolling down to the bottom
-            self.chat_entry.grab_focus_without_selecting()

@@ -5,42 +5,63 @@
 # SPDX-FileCopyrightText: 2009 daelstorm <daelstorm@gmail.com>
 # SPDX-License-Identifier: GPL-3.0-or-later
 
+from __future__ import annotations
+
 import gc
-import mmap
+import multiprocessing
 import os
+import pickle
 import re
-import stat
 import sys
 import time
 
 from collections import defaultdict
-from datetime import datetime
-from datetime import timedelta
+from dataclasses import dataclass
+from datetime import datetime, timedelta
+from enum import StrEnum
 from itertools import chain
-from os import SEEK_END
-from os import SEEK_SET
-from pickle import HIGHEST_PROTOCOL
-from pickle import dumps
-from pickle import Unpickler
-from pickle import UnpicklingError
+from mmap import ACCESS_READ, mmap
+from multiprocessing.connection import Connection
+from multiprocessing.process import BaseProcess
+from os import (
+    DirEntry,
+    SEEK_END,
+    SEEK_SET,
+    stat_result
+)
+from stat import FILE_ATTRIBUTE_HIDDEN
 from struct import Struct
 from threading import Thread
+from typing import Literal, NoReturn, TypeAlias
 
 from pynicotine import rename_process
 from pynicotine.config import config
 from pynicotine.core import core
-from pynicotine.events import events
+from pynicotine.events import StopEventPropagation, events
 from pynicotine.external.tinytag import TinyTag, UnsupportedFormatError
 from pynicotine.logfacility import log
-from pynicotine.slskmessages import FileListMessage
-from pynicotine.slskmessages import FolderContentsResponse
-from pynicotine.slskmessages import GetUserStats
-from pynicotine.slskmessages import SharedFileListResponse
-from pynicotine.slskmessages import SharedFoldersFiles
-from pynicotine.utils import TRANSLATE_PUNCTUATION
-from pynicotine.utils import UINT32_LIMIT
-from pynicotine.utils import encode_path
-from pynicotine.utils import humanize
+from pynicotine.slskmessages import (
+    FolderContentsRequest,
+    FolderContentsResponse,
+    GetUserStats,
+    Login,
+    ServerDisconnect,
+    SharedFileListRequest,
+    SharedFileListResponse,
+    SharedFoldersFiles,
+    UserStats,
+    pack_file_info,
+    pack_uint32
+)
+from pynicotine.utils import (
+    TRANSLATE_PUNCTUATION,
+    UINT32_LIMIT,
+    encode_path,
+    humanize
+)
+
+AudioQuality: TypeAlias = tuple[int | None, int, int | None, int | None]  # (bitrate, is_vbr, samplerate, bitdepth)
+FileInfo: TypeAlias = list[str | int | AudioQuality | None]               # [virtual_file_path, size, quality, duration]
 
 
 class FileTypes:
@@ -74,19 +95,30 @@ class FileTypes:
     }
 
 
-class PermissionLevel:
+class PermissionLevel(StrEnum):
     PUBLIC = "public"
     BUDDY = "buddy"
     TRUSTED = "trusted"
     BANNED = "banned"
 
 
-class RestrictedUnpickler(Unpickler):
+class ScannerState(StrEnum):
+    INITIALIZED = "initialized"
+    SUCCESS = "success"
+
+
+@dataclass(slots=True, eq=False)
+class ScannerLogMessage:
+    msg: str
+    msg_args: dict | None = None
+
+
+class RestrictedUnpickler(pickle.Unpickler):
     """Don't allow code execution from pickles."""
 
-    def find_class(self, module, name):
+    def find_class(self, module: str, name: str) -> NoReturn:
         # Forbid all globals
-        raise UnpicklingError(f"global '{module}.{name}' is forbidden")
+        raise pickle.UnpicklingError(f"global '{module}.{name}' is forbidden")
 
 
 class DatabaseError(Exception):
@@ -107,9 +139,9 @@ class Database:
     LENGTH_DATA_SIZE = 8
     PACK_LENGTHS = Struct("!II").pack
     UNPACK_LENGTHS = Struct("!II").unpack_from
-    PICKLE_PROTOCOL = min(HIGHEST_PROTOCOL, 5)  # Use version 5 when available
+    PICKLE_PROTOCOL = min(pickle.HIGHEST_PROTOCOL, 5)  # Use version 5 when available
 
-    def __init__(self, file_path, overwrite=True):
+    def __init__(self, file_path: bytes, overwrite: bool = True):
 
         folder_path = os.path.dirname(file_path)
         mode = "ab+" if overwrite else "rb"
@@ -126,14 +158,14 @@ class Database:
             self._file_handle = open(file_path, mode)  # pylint: disable=consider-using-with
         else:
             with open(file_path, mode) as file_handle:
-                self._file_handle = mmap.mmap(file_handle.fileno(), length=0, access=mmap.ACCESS_READ)
+                self._file_handle = mmap(file_handle.fileno(), length=0, access=ACCESS_READ)
 
         self._file_offset = self._file_handle.seek(0, SEEK_END)
         self._overwrite = overwrite
 
-    def _parse_content(self, content, total_size):
+    def _parse_content(self, content: memoryview, total_size: int) -> dict[str, int]:
 
-        value_offsets = {}
+        value_offsets: dict[str, int] = {}
         file_signature_length = len(self.FILE_SIGNATURE)
 
         if content[:file_signature_length] != self.FILE_SIGNATURE:
@@ -155,9 +187,9 @@ class Database:
 
         return value_offsets
 
-    def _load_value_offsets(self, file_path, mode):
+    def _load_value_offsets(self, file_path: bytes, mode: Literal["ab+", "rb"]) -> dict[str, int]:
 
-        value_offsets = {}
+        value_offsets: dict[str, int] = {}
 
         with open(file_path, mode) as file_handle:  # pylint: disable=unspecified-encoding
             file_size = os.fstat(file_handle.fileno()).st_size
@@ -169,12 +201,12 @@ class Database:
 
             file_handle.seek(0)
 
-            with mmap.mmap(file_handle.fileno(), length=0, access=mmap.ACCESS_READ) as content:
+            with mmap(file_handle.fileno(), length=0, access=ACCESS_READ) as content:
                 value_offsets = self._parse_content(memoryview(content), file_size)
 
         return value_offsets
 
-    def __contains__(self, key):
+    def __contains__(self, key: str):
         return key in self._value_offsets
 
     def __iter__(self):
@@ -183,17 +215,17 @@ class Database:
     def __len__(self):
         return len(self._value_offsets)
 
-    def __getitem__(self, key):
+    def __getitem__(self, key: str) -> object:
 
         value_offset = self._value_offsets[key]
 
         self._file_handle.seek(value_offset, SEEK_SET)
         return RestrictedUnpickler(self._file_handle).load()
 
-    def __setitem__(self, key, value):
+    def __setitem__(self, key: str, value):
 
         encoded_key = key.encode("utf-8")
-        pickled_value = dumps(value, protocol=self.PICKLE_PROTOCOL)
+        pickled_value = pickle.dumps(value, protocol=self.PICKLE_PROTOCOL)
 
         key_length = len(encoded_key)
         length_data = self.PACK_LENGTHS(key_length, len(pickled_value))
@@ -204,36 +236,24 @@ class Database:
         self._value_offsets[key] = self._file_offset + self.LENGTH_DATA_SIZE + key_length
         self._file_offset += len(item_data)
 
-    def get(self, key, default=None):
+    def get(self, key: str, default=None) -> object:
 
         if key in self._value_offsets:
             return self[key]
 
         return default
 
-    def update(self, obj):
+    def update(self, obj) -> None:
         for key, value in obj.items():
             self[key] = value
 
-    def close(self):
+    def close(self) -> None:
 
         if self._overwrite:
-            os.fsync(self._file_handle)
+            self._file_handle.flush()
+            os.fsync(self._file_handle.fileno())
 
         self._file_handle.close()
-
-
-class ScannerState:
-    INITIALIZED = "initialized"
-    SUCCESS = "success"
-
-
-class ScannerLogMessage:
-    __slots__ = ("msg", "msg_args")
-
-    def __init__(self, msg, msg_args=None):
-        self.msg = msg
-        self.msg_args = msg_args
 
 
 class Scanner:
@@ -247,21 +267,23 @@ class Scanner:
                  "rescan", "rebuild", "reveal_buddy_shares", "reveal_trusted_shares",
                  "files", "streams", "mtimes", "word_index", "processed_share_names",
                  "processed_share_paths", "current_file_index", "current_folder_count",
-                 "lowercase_paths", "share_filters", "file_filter_regex", "folder_filter_regex")
+                 "lowercase_paths", "share_filters", "file_filter_regex", "folder_filter_regex",
+                 "num_previous_folders")
 
-    def __init__(self, writer, share_groups, share_db_paths, init=False, rescan=True,
-                 rebuild=False, reveal_buddy_shares=False, reveal_trusted_shares=False,
-                 share_filters=None):
+    def __init__(self, writer, share_groups, share_db_paths: dict[str, str], init: bool = False, rescan: bool = True,
+                 rebuild: bool = False, reveal_buddy_shares: bool = False, reveal_trusted_shares: bool = False,
+                 num_previous_folders: int = 0, share_filters=None):
 
         self.writer = writer
         self.share_groups = share_groups
-        self.share_dbs = {}
+        self.share_dbs: dict[str, Database] = {}
         self.share_db_paths = share_db_paths
         self.init = init
         self.rescan = rescan
         self.rebuild = rebuild
         self.reveal_buddy_shares = reveal_buddy_shares
         self.reveal_trusted_shares = reveal_trusted_shares
+        self.num_previous_folders = num_previous_folders
         self.share_filters = share_filters
         self.files = {}
         self.streams = {}
@@ -275,7 +297,7 @@ class Scanner:
         self.file_filter_regex = None
         self.folder_filter_regex = None
 
-    def run(self):
+    def run(self) -> None:
 
         try:
             rename_process(b"nicotine-scan")
@@ -303,7 +325,17 @@ class Scanner:
 
             if self.rescan:
                 self.writer.send(
-                    ScannerLogMessage(_("Rebuilding shares…") if self.rebuild else _("Rescanning shares…"))
+                    ScannerLogMessage(
+                        ngettext(
+                            "%(num)s folder found previously, %(action)s…",
+                            "%(num)s folders found previously, %(action)s…",
+                            self.num_previous_folders
+                        ),
+                        {
+                            "num": self.num_previous_folders,
+                            "action": _("rebuilding shares") if self.rebuild else _("rescanning shares")
+                        }
+                    )
                 )
                 self.load_filters()
 
@@ -360,7 +392,7 @@ class Scanner:
             Shares.close_shares(self.share_dbs)
             self.writer.close()
 
-    def load_filters(self):
+    def load_filters(self) -> None:
 
         if not self.share_filters:
             return
@@ -383,7 +415,7 @@ class Scanner:
         if folder_filters:
             self.folder_filter_regex = re.compile("(\\\\(" + "|".join(folder_filters) + ")$)", flags=re.IGNORECASE)
 
-    def create_compressed_shares_message(self, permission_level):
+    def create_compressed_shares_message(self, permission_level: PermissionLevel) -> None:
         """Create a message that will later contain a compressed list of our
         shares."""
 
@@ -401,23 +433,23 @@ class Scanner:
             public_shares=public_streams, buddy_shares=buddy_streams, trusted_shares=trusted_streams,
             permission_level=permission_level
         )
-        compressed_shares.make_network_message()
+        compressed_shares.pack()
         compressed_shares.public_shares = compressed_shares.buddy_shares = compressed_shares.trusted_shares = None
 
         self.writer.send(compressed_shares)
 
-    def create_compressed_shares(self):
+    def create_compressed_shares(self) -> None:
 
-        Shares.load_shares(
-            self.share_dbs, self.share_db_paths, destinations={"public_streams", "buddy_streams", "trusted_streams"}
-        )
+        destinations = {"public_streams", "buddy_streams", "trusted_streams"}
+        Shares.load_shares(self.share_dbs, self.share_db_paths, destinations=destinations)
 
         for permission_level in (PermissionLevel.PUBLIC, PermissionLevel.BUDDY, PermissionLevel.TRUSTED):
             self.create_compressed_shares_message(permission_level)
 
+        self.num_previous_folders = sum(len(self.share_dbs[destination]) for destination in destinations)
         Shares.close_shares(self.share_dbs)
 
-    def create_file_path_index(self):
+    def create_file_path_index(self) -> None:
 
         Shares.load_shares(
             self.share_dbs, self.share_db_paths, destinations={"public_files", "buddy_files", "trusted_files"}
@@ -432,7 +464,7 @@ class Scanner:
 
         Shares.close_shares(self.share_dbs)
 
-    def real2virtual(self, real_path):
+    def real2virtual(self, real_path: str):
 
         real_path = real_path.replace("/", "\\")
 
@@ -454,7 +486,7 @@ class Scanner:
         raise ValueError(f"Cannot find virtual path for {real_path}")
 
     def set_shares(self, permission_level=None, files=None, streams=None, mtimes=None, word_index=None,
-                   lowercase_paths=None):
+                   lowercase_paths=None) -> None:
 
         for source, destination in (
             (files, "files"),
@@ -480,7 +512,7 @@ class Scanner:
                 if share_db is not None:
                     share_db.close()
 
-    def rescan_dirs(self, permission_level):
+    def rescan_dirs(self, permission_level: PermissionLevel) -> None:
 
         shared_public_folders, shared_buddy_folders, shared_trusted_folders = self.share_groups
 
@@ -529,28 +561,15 @@ class Scanner:
         gc.collect()
 
     @classmethod
-    def is_hidden(cls, folder, filename=None, entry=None):
+    def is_hidden(cls, entry: DirEntry[bytes]) -> bool:
         """Stop sharing any hidden folders/files."""
 
-        # Check if file is marked as hidden on Windows
         if sys.platform == "win32":
-            if len(folder) == 3 and folder[1] == ":" and folder[2] == os.sep:
-                # Root folders are marked as hidden, but we allow scanning them
-                return False
-
-            if entry is None:
-                if filename is not None:
-                    entry_stat = os.stat(encode_path(os.path.join(folder, filename)))
-                else:
-                    entry_stat = os.stat(encode_path(folder))
-            else:
-                entry_stat = entry.stat()
-
-            return entry_stat.st_file_attributes & stat.FILE_ATTRIBUTE_HIDDEN
+            return bool(entry.stat().st_file_attributes & FILE_ATTRIBUTE_HIDDEN)
 
         return False
 
-    def scan_shared_folder(self, shared_folder_path, old_mtimes, old_files):
+    def scan_shared_folder(self, shared_folder_path: str, old_mtimes, old_files) -> None:
         """Scan a shared folder for all subfolders, files and their metadata."""
 
         folder_paths = [shared_folder_path]
@@ -577,6 +596,9 @@ class Scanner:
             try:
                 with os.scandir(encode_path(folder_path, prefix=False)) as entries:
                     for entry in entries:
+                        if self.is_hidden(entry):
+                            continue
+
                         basename = basename_escaped = entry.name.decode("utf-8", "replace")
 
                         if "\\" in basename:
@@ -589,9 +611,6 @@ class Scanner:
                         path = os.path.join(folder_path, basename)
 
                         if entry.is_dir():
-                            if self.is_hidden(path, entry=entry):
-                                continue
-
                             folder_paths.append(path)
                             continue
 
@@ -599,9 +618,6 @@ class Scanner:
                             if path in self.files:
                                 # Two files with slightly different names, but utf-8 decoded paths become
                                 # identical. Only process one of the files to prevent corrupting the file index.
-                                continue
-
-                            if self.is_hidden(folder_path, basename, entry):
                                 continue
 
                             virtual_file_path = f"{virtual_folder_path}\\{basename_escaped}"
@@ -656,19 +672,14 @@ class Scanner:
             self.streams[virtual_folder_path] = self.get_folder_stream(file_list)
             self.current_folder_count += 1
 
-    def get_audio_tag(self, file_path):
+    def get_audio_tag(self, file_path: str):
 
-        try:
-            tag = TinyTag.get(
-                encode_path(file_path), tags=False, duration=True, image=False,
-                check_magic_bytes=False
-            )
-        except UnsupportedFormatError:
-            tag = None
+        return TinyTag.get(
+            encode_path(file_path), tags=False, duration=True, image=False,
+            check_magic_bytes=False
+        )
 
-        return tag
-
-    def get_file_info(self, virtual_file_path, file_path, file_stat):
+    def get_file_info(self, virtual_file_path: str, file_path: str, file_stat: stat_result) -> FileInfo:
         """Get file metadata."""
 
         tag = None
@@ -681,6 +692,9 @@ class Scanner:
             try:
                 tag = self.get_audio_tag(file_path)
 
+            except UnsupportedFormatError:
+                pass
+
             except Exception as error:
                 self.writer.send(
                     ScannerLogMessage(
@@ -692,7 +706,7 @@ class Scanner:
         if tag is not None:
             bitrate = tag.bitrate
             samplerate = tag.samplerate
-            bitdepth = tag.bitdepth
+            bitdepth = tag.bitdepth if tag.is_lossless else None
             duration = tag.duration
 
             if bitrate is not None:
@@ -724,14 +738,14 @@ class Scanner:
         return [virtual_file_path, size, quality, duration]
 
     @staticmethod
-    def get_folder_stream(file_list):
+    def get_folder_stream(file_list: list[FileInfo]) -> bytes:
         """Pack all files and metadata in folder."""
 
         stream = bytearray()
-        stream += FileListMessage.pack_uint32(len(file_list))
+        stream += pack_uint32(len(file_list))
 
         for fileinfo in file_list:
-            stream += FileListMessage.pack_file_info(fileinfo)
+            stream += pack_file_info(fileinfo)
 
         return bytes(stream)
 
@@ -784,7 +798,7 @@ class Shares:
         ):
             events.connect(event_name, callback)
 
-    def _start(self):
+    def _start(self) -> None:
 
         if core.cli_rescanning:
             # CLI rescan is performed elsewhere
@@ -796,28 +810,28 @@ class Shares:
         self.convert_shares()
         self.rescan_shares(init=True, rescan=rescan_startup)
 
-    def _quit(self):
+    def _quit(self) -> None:
 
         self.stop_scanner()
         self.close_shares(self.share_dbs)
         self.initialized = False
 
-    def _server_login(self, msg):
+    def _server_login(self, msg: Login) -> None:
         if msg.success:
             self.send_num_shared_folders_files()
 
-    def _server_disconnect(self, _msg):
+    def _server_disconnect(self, _msg: ServerDisconnect) -> None:
         self._requested_share_times.clear()
 
     # Shares-related Actions #
 
     @classmethod
-    def create_db_file(cls, db_path):
+    def create_db_file(cls, db_path: str) -> Database:
         cls.remove_db_file(db_path)
         return Database(encode_path(db_path))
 
     @staticmethod
-    def remove_db_file(db_path):
+    def remove_db_file(db_path: str) -> None:
 
         db_path_encoded = encode_path(db_path)
 
@@ -828,7 +842,7 @@ class Shares:
             import shutil
             shutil.rmtree(db_path_encoded)
 
-    def get_lowercase_path_index(self, virtual_path):
+    def get_lowercase_path_index(self, virtual_path: str):
 
         virtual_folder_path, _separator, basename = virtual_path.rpartition("\\")
         lowercase_paths = core.shares.share_dbs.get("lowercase_paths", {})
@@ -839,7 +853,7 @@ class Shares:
 
         return index
 
-    def virtual2real(self, virtual_path, revert_backslash=False, is_lowercase_path=False):
+    def virtual2real(self, virtual_path: str, revert_backslash: bool = False, is_lowercase_path: bool = False) -> str:
 
         if is_lowercase_path:
             real_path_index = self.get_lowercase_path_index(virtual_path)
@@ -866,7 +880,7 @@ class Shares:
 
         return "__INVALID_SHARE__" + virtual_path
 
-    def convert_shares(self):
+    def convert_shares(self) -> None:
 
         def _convert_share(shared_folder):
             if isinstance(shared_folder, tuple):
@@ -906,7 +920,7 @@ class Shares:
                 log.add_debug("Failed to remove old share database %s: %s", (file_path, error))
 
     @classmethod
-    def load_shares(cls, share_dbs, share_db_paths, destinations=None):
+    def load_shares(cls, share_dbs, share_db_paths, destinations=None) -> None:
 
         exception = None
 
@@ -925,7 +939,7 @@ class Shares:
             cls.close_shares(share_dbs)
             raise exception
 
-    def file_is_shared(self, username, virtual_path, real_path):
+    def file_is_shared(self, username: str, virtual_path: str, real_path: str):
 
         log.add_transfer("Checking if file is shared: %s with real path %s",
                          (virtual_path, real_path))
@@ -960,7 +974,7 @@ class Shares:
 
         return True, size
 
-    def check_user_permission(self, username, ip_address=None):
+    def check_user_permission(self, username: str, ip_address: str | None = None):
         """Check if this user is banned, geoip-blocked, and which shares it is
         allowed to access based on transfer and shares settings."""
 
@@ -1010,7 +1024,7 @@ class Shares:
 
         return shared_public_folders, shared_buddy_folders, shared_trusted_folders
 
-    def get_normalized_virtual_name(self, virtual_name, shared_folders=None):
+    def get_normalized_virtual_name(self, virtual_name: str, shared_folders=None) -> str:
 
         if shared_folders is None:
             public_shares, buddy_shares, trusted_shares = self.get_shared_folders()
@@ -1037,7 +1051,7 @@ class Shares:
 
         return new_virtual_name
 
-    def add_share(self, folder_path, permission_level=PermissionLevel.PUBLIC, virtual_name=None,
+    def add_share(self, folder_path: str, permission_level=PermissionLevel.PUBLIC, virtual_name=None,
                   share_groups=None, validate_path=True):
 
         if validate_path and not os.access(encode_path(folder_path), os.R_OK):
@@ -1064,7 +1078,7 @@ class Shares:
         shares.append((virtual_name, os.path.normpath(folder_path)))
         return virtual_name
 
-    def remove_share(self, virtual_name_or_folder_path, share_groups=None):
+    def remove_share(self, virtual_name_or_folder_path: str, share_groups=None) -> bool:
 
         if share_groups is None:
             share_groups = self.get_shared_folders()
@@ -1081,7 +1095,7 @@ class Shares:
         return False
 
     @staticmethod
-    def close_shares(share_dbs):
+    def close_shares(share_dbs: dict[str, Database]) -> None:
 
         for destination in share_dbs.copy():
             database = share_dbs.pop(destination, None)
@@ -1089,7 +1103,7 @@ class Shares:
             if database is not None:
                 database.close()
 
-    def send_num_shared_folders_files(self):
+    def send_num_shared_folders_files(self) -> None:
         """Send number of publicly shared files to the server."""
 
         if self.rescanning:
@@ -1107,7 +1121,10 @@ class Shares:
             num_shared_folders += len(self.share_dbs.get("trusted_streams", {}))
             num_shared_files += len(self.share_dbs.get("trusted_files", {}))
 
-        core.send_message_to_server(SharedFoldersFiles(num_shared_folders, num_shared_files))
+        core.send_message_to_server(SharedFoldersFiles(
+            num_folders=num_shared_folders,
+            num_files=num_shared_files
+        ))
 
         if not local_username:
             # The shares module is initialized before the users module (to send updated share
@@ -1122,17 +1139,25 @@ class Shares:
         events.emit(
             "user-stats",
             GetUserStats(
-                user=local_username,
-                avgspeed=core.uploads.upload_speed, files=num_shared_files, dirs=num_shared_folders
+                username=local_username,
+                stats=UserStats(
+                    username=local_username,
+                    upload_speed=core.uploads.upload_speed,
+                    num_files=num_shared_files,
+                    num_folders=num_shared_folders
+                )
             )
         )
 
     # Scanning #
 
-    def rebuild_shares(self, use_thread=True):
+    def rebuild_shares(self, use_thread: bool = True):
         return self.rescan_shares(rebuild=True, use_thread=use_thread)
 
-    def rescan_shares(self, init=False, rescan=True, rebuild=False, use_thread=True, force=False):
+    def rescan_shares(
+        self, init: bool = False, rescan: bool = True, rebuild: bool = False,
+        use_thread: bool = True, force: bool = False
+    ):
 
         self.stop_scanner()
 
@@ -1157,6 +1182,16 @@ class Shares:
         self.close_shares(self.share_dbs)
         self.file_path_index = ()
 
+        # Replace broken stdout/stderr before the multiprocessing module tries to flush them
+        for file_handle in (sys.stdout, sys.stderr):
+            if file_handle is None:
+                continue
+
+            try:
+                file_handle.flush()
+            except OSError:
+                os.dup2(os.open(os.devnull, os.O_WRONLY), file_handle.fileno())
+
         events.emit("shares-scanning")
         self._scanner_process.start()
 
@@ -1180,10 +1215,10 @@ class Shares:
         return successful
 
     @property
-    def rescanning(self):
+    def rescanning(self) -> bool:
         return self._scanner_process is not None
 
-    def stop_scanner(self):
+    def stop_scanner(self) -> None:
 
         if self._scanner_process is not None:
             self._scanner_process.terminate()
@@ -1211,7 +1246,7 @@ class Shares:
 
         return unavailable_shares
 
-    def start_rescan_daily_timer(self):
+    def start_rescan_daily_timer(self) -> None:
 
         if self._rescan_daily_timer_id is not None:
             events.cancel_scheduled(self._rescan_daily_timer_id)
@@ -1230,13 +1265,13 @@ class Shares:
         self._rescan_daily_timer_id = events.schedule_at(
             timestamp=target_time.timestamp(), callback=self.rescan_shares)
 
-    def _build_scanner_process(self, share_groups=None, init=False, rescan=True, rebuild=False):
-
-        import multiprocessing
+    def _build_scanner_process(
+        self, share_groups=None, init: bool = False, rescan: bool = True, rebuild: bool = False
+    ) -> tuple[BaseProcess, Connection, Connection]:
 
         context = multiprocessing.get_context(method="spawn")
         reader, writer = context.Pipe(duplex=False)
-        scanner_obj = Scanner(
+        scanner = Scanner(
             writer,
             share_groups,
             self.share_db_paths,
@@ -1245,12 +1280,16 @@ class Shares:
             rebuild,
             reveal_buddy_shares=config.sections["transfers"]["reveal_buddy_shares"],
             reveal_trusted_shares=config.sections["transfers"]["reveal_trusted_shares"],
+            num_previous_folders=sum(
+                len(self.share_dbs.get(destination, {}))
+                for destination in ("public_streams", "buddy_streams", "trusted_streams")
+            ),
             share_filters=config.sections["transfers"]["share_filters"]
         )
-        scanner = context.Process(target=scanner_obj.run, daemon=True)
-        return scanner, reader, writer
+        scanner_process = context.Process(target=scanner.run, daemon=True)
+        return scanner_process, reader, writer
 
-    def _process_scanner(self, process, reader, emit_event=None):
+    def _process_scanner(self, process: BaseProcess, reader: Connection, emit_event=None) -> bool:
 
         successful = False
         current_folder_count = None
@@ -1302,11 +1341,11 @@ class Shares:
 
         return successful
 
-    def _shares_ready(self, successful):
+    def _shares_ready(self, successful: bool) -> None:
 
         if self._scanner_process is not None and self._scanner_process.is_alive():
             # Scanner was restarted
-            return
+            raise StopEventPropagation()
 
         self._scanner_process = None
         self._scanner_reader = None
@@ -1333,7 +1372,7 @@ class Shares:
 
     # Network Messages #
 
-    def _shared_file_list_request(self, msg):
+    def _shared_file_list_request(self, msg: SharedFileListRequest) -> None:
         """Peer code 4."""
 
         username = msg.username
@@ -1342,40 +1381,38 @@ class Shares:
         if username in self._requested_share_times and request_time < self._requested_share_times[username] + 0.4:
             # Ignoring request, because it's less than half a second since the
             # last one by this user
-            return
+            raise StopEventPropagation()
 
         self._requested_share_times[username] = request_time
 
         log.add(_("User %(user)s is browsing your list of shared files"), {"user": username})
 
-        ip_address, _port = msg.addr
-        permission_level, _reject_reason = self.check_user_permission(username, ip_address)
+        permission_level, _reject_reason = self.check_user_permission(username, msg.addr.ip)
         shares_list = self.compressed_shares.get(permission_level)
         shares_list.username = shares_list.sock = None  # Reset previous connection
 
         core.send_message_to_peer(username, shares_list)
 
-    def _folder_contents_request(self, msg):
+    def _folder_contents_request(self, msg: FolderContentsRequest) -> None:
         """Peer code 36."""
 
-        ip_address, _port = msg.addr
         username = msg.username
-        folder_path = msg.dir
-        permission_level, _reject_reason = self.check_user_permission(username, ip_address)
-        folder_data = None
+        folder_path = msg.folder_path
+        permission_level, _reject_reason = self.check_user_permission(username, msg.addr.ip)
+        stream = None
 
         if permission_level != PermissionLevel.BANNED:
-            folder_data = self.share_dbs.get("public_streams", {}).get(folder_path)
+            stream = self.share_dbs.get("public_streams", {}).get(folder_path)
 
-            if (folder_data is None
+            if (stream is None
                     and (config.sections["transfers"]["reveal_buddy_shares"]
                          or permission_level in {PermissionLevel.BUDDY, PermissionLevel.TRUSTED})):
-                folder_data = self.share_dbs.get("buddy_streams", {}).get(folder_path)
+                stream = self.share_dbs.get("buddy_streams", {}).get(folder_path)
 
-            if (folder_data is None
+            if (stream is None
                     and (config.sections["transfers"]["reveal_trusted_shares"]
                          or permission_level == PermissionLevel.TRUSTED)):
-                folder_data = self.share_dbs.get("trusted_streams", {}).get(folder_path)
+                stream = self.share_dbs.get("trusted_streams", {}).get(folder_path)
 
         core.send_message_to_peer(
-            username, FolderContentsResponse(directory=folder_path, token=msg.token, shares=folder_data))
+            username, FolderContentsResponse(folder_path=folder_path, token=msg.token, stream=stream))

@@ -1,27 +1,30 @@
 # SPDX-FileCopyrightText: 2020-2026 Nicotine+ Contributors
 # SPDX-License-Identifier: GPL-3.0-or-later
+
 from __future__ import annotations
 
 import os
-import signal
 import sys
 import threading
 
+from signal import SIGINT, SIGTERM, signal
 from threading import Thread
-from types import FrameType
-from typing import IO
+from typing import BinaryIO
 from typing import TYPE_CHECKING
 
 import pynicotine
 from pynicotine.config import config
 from pynicotine.events import events
+from pynicotine.i18n import LOCALE_PATH
 from pynicotine.logfacility import log
-from pynicotine.slskmessages import InternalMessage
-from pynicotine.slskmessages import PeerMessage
-from pynicotine.slskmessages import ServerConnect
-from pynicotine.slskmessages import ServerDisconnect
-from pynicotine.slskmessages import ServerMessage
-from pynicotine.slskmessages import ServerReconnect
+from pynicotine.slskmessages import (
+    Address,
+    InternalMessage,
+    ServerConnect,
+    ServerDisconnect,
+    ServerMessage,
+    ServerReconnect
+)
 
 if TYPE_CHECKING:
     from pynicotine.buddies import Buddies
@@ -43,8 +46,6 @@ if TYPE_CHECKING:
     from pynicotine.userbrowse import UserBrowse
     from pynicotine.userinfo import UserInfo
     from pynicotine.users import Users
-
-__all__ = ["Core", "UpdateChecker", "core"]
 
 
 class Core:
@@ -78,7 +79,6 @@ class Core:
         self.notifications: Notifications | None = None
         self.port_checker: PortChecker | None = None
         self.update_checker: UpdateChecker | None = None
-        self._network_thread: NetworkThread | None = None
 
         self.cli_interface_address: str | None = None
         self.cli_listen_port: int | None = None
@@ -88,7 +88,7 @@ class Core:
 
     def init_components(
         self, enabled_components: set[str] | None = None, isolated_mode: bool = False
-    ):
+    ) -> None:
         # Enable all components by default
         if enabled_components is None:
             enabled_components = {
@@ -125,7 +125,7 @@ class Core:
 
         if "network_thread" in enabled_components:
             from pynicotine.slskproto import NetworkThread
-            self._network_thread = NetworkThread()
+            NetworkThread(portmapper=self.portmapper)
         else:
             events.connect("schedule-quit", self._schedule_quit)
 
@@ -202,25 +202,29 @@ class Core:
             from pynicotine.pluginsystem import PluginHandler
             self.pluginhandler = PluginHandler(isolated_mode)
 
-    def _init_signal_handler(self):
+    def _init_signal_handler(self) -> None:
         """Handle Ctrl+C and "kill" exit gracefully."""
 
-        signals = [signal.SIGINT, signal.SIGTERM]
+        signals = [SIGINT, SIGTERM]
 
-        if hasattr(signal, "SIGHUP"):
-            signals.append(signal.SIGHUP)  # Terminal was closed
+        try:
+            from signal import SIGHUP
+            signals.append(SIGHUP)  # Terminal was closed
+
+        except ImportError:
+            pass
 
         for signal_type in signals:
-            signal.signal(signal_type, self.quit)
+            signal(signal_type, lambda signal_type, _frame: self.quit(signal_type))
 
-    def _init_error_handler(self):
+    def _init_error_handler(self) -> None:
 
-        def thread_excepthook(args):
+        def thread_excepthook(args) -> None:
             sys.excepthook(*args[:3])
 
         threading.excepthook = thread_excepthook
 
-    def start(self):
+    def start(self) -> None:
 
         script_folder_path = os.path.dirname(__file__)
 
@@ -235,33 +239,36 @@ class Core:
         log.add_debug("Using %s executable: %s", (pynicotine.__application_name__, script_folder_path))
         log.add_debug("Using %s executable: %s", ("Python", sys.executable))
 
+        if not os.path.isdir(LOCALE_PATH):
+            log.add("Translation files (.mo) are unavailable, using default English strings")
+
         if "cli" in self.enabled_components:
             from pynicotine.cli import cli
             cli.enable_prompt()
 
         events.emit("start")
 
-    def setup(self):
+    def setup(self) -> None:
         events.emit("setup")
 
-    def confirm_quit(self):
+    def confirm_quit(self) -> None:
         events.emit("confirm-quit")
 
-    def quit(self, signal_type: int | None = None, _frame: FrameType | None = None):
+    def quit(self, signal_type: int | None = None) -> None:
 
         log.add(_("Quitting %(program)s %(version)s, %(status)s…"), {
             "program": pynicotine.__application_name__,
             "version": pynicotine.__version__,
-            "status": _("terminating") if signal_type == signal.SIGTERM else _("application closing")
+            "status": _("terminating") if signal_type == SIGTERM else _("application closing")
         })
 
         # Allow the networking thread to finish up before quitting
         events.emit("schedule-quit")
 
-    def _schedule_quit(self):
+    def _schedule_quit(self) -> None:
         events.emit("quit")
 
-    def _quit(self):
+    def _quit(self) -> None:
 
         config.write_configuration()
 
@@ -270,7 +277,7 @@ class Core:
             "version": pynicotine.__version__
         })
 
-    def connect(self):
+    def connect(self) -> None:
 
         if config.need_config():
             log.add(_("You need to specify a username and password before connecting…"))
@@ -280,32 +287,32 @@ class Core:
         events.emit("enable-message-queue")
 
         self.send_message_to_network_thread(ServerConnect(
-            addr=config.sections["server"]["server"],
-            login=(config.sections["server"]["login"], config.sections["server"]["passw"]),
-            interface_name=config.sections["server"]["interface"],
-            interface_address=self.cli_interface_address,
+            addr=Address(*config.sections["server"]["server"]),
+            username=config.sections["server"]["login"],
+            password=config.sections["server"]["passw"],
             listen_port=self.cli_listen_port or config.sections["server"]["portrange"][0],
-            portmapper=self.portmapper
+            interface_name=config.sections["server"]["interface"],
+            interface_address=self.cli_interface_address
         ))
 
-    def disconnect(self):
+    def disconnect(self) -> None:
         self.send_message_to_network_thread(ServerDisconnect())
 
-    def reconnect(self):
+    def reconnect(self) -> None:
         self.send_message_to_network_thread(ServerReconnect())
 
-    def _server_reconnect(self, _msg: ServerReconnect):
+    def _server_reconnect(self, _msg: ServerReconnect) -> None:
         self.connect()
 
-    def send_message_to_network_thread(self, message: InternalMessage):
+    def send_message_to_network_thread(self, message: InternalMessage) -> None:
         """Sends message to the networking thread to inform about something."""
         events.emit("queue-network-message", message)
 
-    def send_message_to_server(self, message: ServerMessage):
+    def send_message_to_server(self, message: ServerMessage) -> None:
         """Sends message to the server."""
         events.emit("queue-network-message", message)
 
-    def send_message_to_peer(self, username: str, message: PeerMessage):
+    def send_message_to_peer(self, username: str, message) -> None:
         """Sends message to a peer."""
 
         message.username = username
@@ -318,7 +325,7 @@ class UpdateChecker:
     def __init__(self):
         self._thread: Thread | None = None
 
-    def check(self):
+    def check(self) -> None:
 
         if self._thread is not None and self._thread.is_alive():
             return
@@ -326,7 +333,7 @@ class UpdateChecker:
         self._thread = Thread(target=self._check, name="UpdateChecker")
         self._thread.start()
 
-    def _check(self):
+    def _check(self) -> None:
 
         try:
             error_message = None
@@ -342,7 +349,7 @@ class UpdateChecker:
         events.emit_main_thread("check-latest-version", h_latest_version, is_outdated, error_message)
 
     @staticmethod
-    def create_integer_version(version: str):
+    def create_integer_version(version: str) -> int:
         major, minor, patch = version.split(".")[:3]
         stable = 1
 
@@ -354,12 +361,12 @@ class UpdateChecker:
         return (int(major) << 24) + (int(minor) << 16) + (int(patch.split("rc", 1)[0]) << 8) + stable
 
     @classmethod
-    def retrieve_latest_version(cls):
+    def retrieve_latest_version(cls) -> tuple[str, int]:
 
         import json
         from urllib.request import urlopen
 
-        response: IO[bytes]
+        response: BinaryIO
         with urlopen("https://pypi.org/pypi/nicotine-plus/json", timeout=5) as response:
             response_body = response.read().decode("utf-8", "replace")
 

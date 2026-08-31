@@ -17,6 +17,7 @@ from pynicotine.config import config
 from pynicotine.core import core
 from pynicotine.events import events
 from pynicotine.logfacility import log
+from pynicotine.privatechat import MessageTarget
 from pynicotine.shares import PermissionLevel
 from pynicotine.slskmessages import UserStatus
 from pynicotine.utils import open_uri
@@ -56,12 +57,16 @@ class Application:
 
     def __init__(self, start_hidden, ci_mode, isolated_mode, multi_instance):
 
-        self._instance = Gtk.Application(application_id=pynicotine.__application_id__, register_session=True)
-        GLib.set_application_name(pynicotine.__application_name__)
-        GLib.set_prgname(pynicotine.__application_id__)
+        flags = Gio.ApplicationFlags.HANDLES_OPEN
 
         if multi_instance:
-            self._instance.set_flags(Gio.ApplicationFlags.NON_UNIQUE)
+            flags |= Gio.ApplicationFlags.NON_UNIQUE
+
+        self._instance = Gtk.Application(
+            application_id=pynicotine.__application_id__, flags=flags, register_session=True
+        )
+        GLib.set_application_name(pynicotine.__application_name__)
+        GLib.set_prgname(pynicotine.__application_id__)
 
         self.start_hidden = start_hidden
         self.ci_mode = ci_mode
@@ -80,9 +85,11 @@ class Application:
         self.tray_icon = None
         self.spell_checker = None
 
-        self.inhibit_logout_cookie = None
         self.previous_download_folder = None
         self.previous_file_download_folder = None
+
+        self._pending_files = []
+        self._inhibit_logout_cookie = None
 
         # Show errors in the GUI from here on
         sys.excepthook = self.on_critical_error
@@ -91,32 +98,20 @@ class Application:
         # language, we need to revise this.
         Gtk.Widget.set_default_direction(Gtk.TextDirection.LTR)
 
-        self._instance.connect("activate", self.on_activate)
-        self._instance.connect("query-end", self.on_query_end)
-        self._instance.connect("shutdown", self.on_shutdown)
-
-        for event_name, callback in (
-            ("confirm-quit", self.on_confirm_quit),
-            ("invalid-password", self.on_invalid_password),
-            ("invalid-username", self.on_invalid_username),
-            ("room-invitation-rejected", self.on_room_invitation_rejected),
-            ("quit", self._instance.quit),
-            ("server-login", self._update_user_status),
-            ("server-disconnect", self._update_user_status),
-            ("setup", self.on_fast_configure),
-            ("shares-unavailable", self.on_shares_unavailable),
-            ("show-notification", self._show_notification),
-            ("show-chatroom-notification", self._show_chatroom_notification),
-            ("show-download-notification", self._show_download_notification),
-            ("show-private-chat-notification", self._show_private_chat_notification),
-            ("show-search-notification", self._show_search_notification),
-            ("show-upload-notification", self._show_upload_notification),
-            ("user-status", self.on_user_status)
+        for signal_name, callback in (
+            ("startup", self.on_startup),
+            ("activate", self.on_activate),
+            ("open", self.on_open),
+            ("query-end", self.on_query_end),
+            ("shutdown", self.on_shutdown)
         ):
-            events.connect(event_name, callback)
+            self._instance.connect(signal_name, callback)
 
-    def run(self):
-        return self._instance.run()
+    def run(self, argv):
+        return self._instance.run(argv)
+
+    def activate(self):
+        self._instance.activate()
 
     def add_action(self, action):
         self._instance.add_action(action)
@@ -133,25 +128,25 @@ class Application:
     def remove_window(self, window):
         self._instance.remove_window(window)
 
-    def inhibit_logout(self, reason):
+    def get_accels_for_action(self, action_name):
+        return self._instance.get_accels_for_action(action_name)
 
-        if self.inhibit_logout_cookie:
+    def _inhibit_logout(self, reason):
+
+        if self._inhibit_logout_cookie:
             return
 
-        self.inhibit_logout_cookie = self._instance.inhibit(
+        self._inhibit_logout_cookie = self._instance.inhibit(
             self.window.widget, Gtk.ApplicationInhibitFlags.LOGOUT, reason
         )
 
-    def uninhibit_logout(self):
+    def _uninhibit_logout(self):
 
-        if not self.inhibit_logout_cookie:
+        if not self._inhibit_logout_cookie:
             return
 
-        self._instance.uninhibit(self.inhibit_logout_cookie)
-        self.inhibit_logout_cookie = None
-
-    def get_accels_for_action(self, action_name):
-        return self._instance.get_accels_for_action(action_name)
+        self._instance.uninhibit(self._inhibit_logout_cookie)
+        self._inhibit_logout_cookie = None
 
     def _set_up_actions(self):
 
@@ -300,6 +295,13 @@ class Application:
         # Disable Alt+1-9 accelerators for numpad keys to avoid conflict with Alt codes
         self._set_accels_for_action("app.disabled", numpad_accels)
 
+    def _open_pending_files(self):
+
+        for file in self._pending_files:
+            core.userbrowse.open_soulseek_url(file.get_uri())
+
+        self._pending_files.clear()
+
     def _update_user_status(self, *_args):
 
         status = core.users.login_status
@@ -378,6 +380,13 @@ class Application:
 
         return menu
 
+    def _create_window_menu(self):
+
+        from pynicotine.gtkgui.widgets.popupmenu import PopupMenu
+
+        menu = PopupMenu(self)
+        return menu
+
     def _create_help_menu(self):
 
         from pynicotine.gtkgui.widgets.popupmenu import PopupMenu
@@ -408,9 +417,14 @@ class Application:
         menu = PopupMenu(self)
         menu.add_items(
             (">" + _("_File"), self._create_file_menu()),
-            (">" + _("_Shares"), self._create_shares_menu()),
-            (">" + _("_Help"), self._create_help_menu())
+            (">" + _("_Shares"), self._create_shares_menu())
         )
+
+        if (GTK_API_VERSION, GTK_MINOR_VERSION) >= (4, 20) and sys.platform == "darwin":
+            # Special macOS submenu for window actions
+            menu.add_items((">" + _("_Window"), self._create_window_menu()))
+
+        menu.add_items((">" + _("_Help"), self._create_help_menu()))
 
         menu.update_model()
         self._instance.set_menubar(menu.model)
@@ -480,10 +494,10 @@ class Application:
         except Exception as error:
             log.add(_("Unable to show notification: %s"), error)
 
-    def _show_chatroom_notification(self, room, message, title=None, high_priority=False):
+    def _show_chatroom_notification(self, room_name, message, title=None, high_priority=False):
 
         self._show_notification(
-            message, title, action="app.chatroom-notification-activated", action_target=room,
+            message, title, action="app.chatroom-notification-activated", action_target=room_name,
             high_priority=high_priority
         )
 
@@ -494,10 +508,10 @@ class Application:
             high_priority=high_priority
         )
 
-    def _show_private_chat_notification(self, user, message, title=None):
+    def _show_private_chat_notification(self, username, message, title=None):
 
         self._show_notification(
-            message, title, action="app.private-chat-notification-activated", action_target=user,
+            message, title, action="app.private-chat-notification-activated", action_target=username,
             high_priority=True
         )
 
@@ -515,6 +529,17 @@ class Application:
         )
 
     # Core Events #
+
+    def on_server_login(self, msg):
+
+        if not msg.success:
+            return
+
+        self._update_user_status()
+        self._open_pending_files()
+
+    def on_server_disconnect(self, *_args):
+        self._update_user_status()
 
     def on_confirm_quit_response(self, dialog, response_id, _data):
 
@@ -615,7 +640,7 @@ class Application:
         ).present()
 
     def on_user_status(self, msg):
-        if msg.user == core.users.login_username:
+        if msg.username == core.users.login_username:
             self._update_user_status()
 
     # Actions #
@@ -760,44 +785,44 @@ class Application:
 
     def on_chatroom_notification_activated(self, _action, room_variant):
 
-        room = room_variant.get_string()
-        core.chatrooms.show_room(room)
+        self.activate()
 
-        self.window.present()
+        room_name = room_variant.get_string()
+        core.chatrooms.show_room(room_name)
 
     def on_private_chat_notification_activated(self, _action, user_variant):
 
-        user = user_variant.get_string()
-        core.privatechat.show_user(user)
+        self.activate()
 
-        self.window.present()
+        username = user_variant.get_string()
+        core.privatechat.show_user(username)
 
     def on_search_notification_activated(self, _action, search_token_variant):
+
+        self.activate()
 
         search_token = int(search_token_variant.get_string())
         core.search.show_search(search_token)
 
-        self.window.present()
-
     def on_downloads(self, *_args):
+        self.activate()
         self.window.change_main_page(self.window.downloads_page)
-        self.window.present()
 
     def on_uploads(self, *_args):
+        self.activate()
         self.window.change_main_page(self.window.uploads_page)
-        self.window.present()
 
     def on_private_chat(self, *_args):
+        self.activate()
         self.window.change_main_page(self.window.private_page)
-        self.window.present()
 
     def on_chat_rooms(self, *_args):
+        self.activate()
         self.window.change_main_page(self.window.chatrooms_page)
-        self.window.present()
 
     def on_searches(self, *_args):
+        self.activate()
         self.window.change_main_page(self.window.search_page)
-        self.window.present()
 
     def on_message_users_response(self, dialog, _response_id, target):
 
@@ -816,7 +841,7 @@ class Application:
             message=_("Send private message to all users who are downloading from you:"),
             action_button_label=_("_Send"),
             callback=self.on_message_users_response,
-            callback_data="downloading",
+            callback_data=MessageTarget.DOWNLOADING,
             show_emoji_icon=True
         ).present()
 
@@ -830,7 +855,7 @@ class Application:
             message=_("Send private message to all online buddies:"),
             action_button_label=_("_Send"),
             callback=self.on_message_users_response,
-            callback_data="buddies",
+            callback_data=MessageTarget.BUDDIES,
             show_emoji_icon=True
         ).present()
 
@@ -880,7 +905,7 @@ class Application:
             self.window.hide()
             return
 
-        self.window.present()
+        self.activate()
 
     def on_away_accelerator(self, action, *_args):
         """Ctrl+H: Away/Online toggle."""
@@ -997,16 +1022,30 @@ class Application:
     def on_process_thread_events(self):
         return events.process_thread_events()
 
-    def on_activate(self, *_args):
+    def on_startup(self, *_args):
 
-        if self.window:
-            # Show the window of the running application instance
-            self.window.present()
-            return
+        core.init_components(isolated_mode=self.isolated_mode)
 
-        from pynicotine.gtkgui.dialogs.chathistory import ChatHistory
-        from pynicotine.gtkgui.dialogs.roomlist import RoomList
-        from pynicotine.gtkgui.mainwindow import MainWindow
+        for event_name, callback in (
+            ("confirm-quit", self.on_confirm_quit),
+            ("invalid-password", self.on_invalid_password),
+            ("invalid-username", self.on_invalid_username),
+            ("room-invitation-rejected", self.on_room_invitation_rejected),
+            ("quit", self._instance.quit),
+            ("server-login", self.on_server_login),
+            ("server-disconnect", self.on_server_disconnect),
+            ("setup", self.on_fast_configure),
+            ("shares-unavailable", self.on_shares_unavailable),
+            ("show-notification", self._show_notification),
+            ("show-chatroom-notification", self._show_chatroom_notification),
+            ("show-download-notification", self._show_download_notification),
+            ("show-private-chat-notification", self._show_private_chat_notification),
+            ("show-search-notification", self._show_search_notification),
+            ("show-upload-notification", self._show_upload_notification),
+            ("user-status", self.on_user_status)
+        ):
+            events.connect(event_name, callback)
+
         from pynicotine.gtkgui.widgets.theme import load_icons
         from pynicotine.gtkgui.widgets.trayicon import TrayIcon
 
@@ -1017,6 +1056,18 @@ class Application:
         self._set_up_menubar()
 
         self.tray_icon = TrayIcon(self)
+
+    def on_activate(self, *_args):
+
+        if self.window:
+            # Show the window of the running application instance
+            self.window.present()
+            return
+
+        from pynicotine.gtkgui.dialogs.chathistory import ChatHistory
+        from pynicotine.gtkgui.dialogs.roomlist import RoomList
+        from pynicotine.gtkgui.mainwindow import MainWindow
+
         self.window = MainWindow(self)
         self.chat_history = ChatHistory(self)
         self.room_list = RoomList(self)
@@ -1045,6 +1096,17 @@ class Application:
         if start_hidden:
             self.window.minimize()
 
+    def on_open(self, _application, files, _num_files, _hint):
+
+        self.activate()
+
+        self._pending_files.extend(files)
+        core.connect()
+        self.window.present()
+
+        if core.users.login_status != UserStatus.OFFLINE:
+            self._open_pending_files()
+
     def on_confirm_quit_request(self, *_args):
         core.confirm_quit()
 
@@ -1060,7 +1122,7 @@ class Application:
         core.confirm_quit()
 
     def on_query_end(self, *_args):
-        self.inhibit_logout(_("Saving configuration…"))
+        self._inhibit_logout(_("Saving configuration…"))
         core.quit()
 
     def on_shutdown(self, *_args):
@@ -1101,5 +1163,5 @@ class Application:
         if self.tray_icon is not None:
             self.tray_icon.destroy()
 
-        self.uninhibit_logout()
+        self._uninhibit_logout()
         self.__dict__.clear()

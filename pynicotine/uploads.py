@@ -9,39 +9,56 @@
 # SPDX-FileCopyrightText: 2001-2003 Alexander Kanavin
 # SPDX-License-Identifier: GPL-3.0-or-later
 
+from __future__ import annotations
+
 import os
 import sys
 import time
 
 from collections import defaultdict
+from socket import socket
 
 from pynicotine.config import config
 from pynicotine.core import core
 from pynicotine.events import events
 from pynicotine.logfacility import log
 from pynicotine.shares import PermissionLevel
-from pynicotine.slskmessages import CloseConnection
-from pynicotine.slskmessages import ConnectionType
-from pynicotine.slskmessages import EmitNetworkMessageEvents
-from pynicotine.slskmessages import FileTransferInit
-from pynicotine.slskmessages import increment_token
-from pynicotine.slskmessages import initial_token
-from pynicotine.slskmessages import PlaceInQueueResponse
-from pynicotine.slskmessages import SendUploadSpeed
-from pynicotine.slskmessages import SetUploadLimit
-from pynicotine.slskmessages import TransferDirection
-from pynicotine.slskmessages import TransferRejectReason
-from pynicotine.slskmessages import TransferRequest
-from pynicotine.slskmessages import TransferResponse
-from pynicotine.slskmessages import UploadDenied
-from pynicotine.slskmessages import UploadFailed
-from pynicotine.slskmessages import UploadFile
-from pynicotine.slskmessages import UserStatus
-from pynicotine.transfers import Transfer
-from pynicotine.transfers import Transfers
-from pynicotine.transfers import TransferStatus
-from pynicotine.utils import encode_path
-from pynicotine.utils import human_size
+from pynicotine.slskmessages import (
+    CloseConnection,
+    ConnectionType,
+    EmitNetworkMessageEvents,
+    FileTransferInit,
+    GetUserStats,
+    GetUserStatus,
+    Login,
+    PlaceInQueueRequest,
+    PlaceInQueueResponse,
+    PrivilegedUsers,
+    QueueUpload,
+    SendUploadSpeed,
+    ServerDisconnect,
+    SetUploadLimit,
+    TransferDirection,
+    TransferRejectReason,
+    TransferRequest,
+    TransferResponse,
+    UploadDenied,
+    UploadFailed,
+    UploadFile,
+    UserStatus,
+    increment_token,
+    initial_token
+)
+from pynicotine.transfers import (
+    StatType,
+    Transfer,
+    Transfers,
+    TransferStatus
+)
+from pynicotine.utils import (
+    encode_path,
+    human_size
+)
 
 
 class Uploads(Transfers):
@@ -64,7 +81,7 @@ class Uploads(Transfers):
         self._privileged_position_requested = False
         self._pending_network_msgs = []
         self._user_update_counter = 0
-        self._user_update_counters = {}
+        self._user_update_counters: dict[str, int] = {}
 
         self._queue_notification_timer_id = None
         self._upload_queue_timer_id = None
@@ -74,7 +91,7 @@ class Uploads(Transfers):
             ("ban-user", self._ban_user),
             ("ban-user-ip", self._ban_user),
             ("file-connection-closed", self._file_connection_closed),
-            ("file-transfer-init", self._file_transfer_init),
+            ("file-upload-init", self._file_upload_init),
             ("file-upload-progress", self._file_upload_progress),
             ("peer-connection-closed", self._peer_connection_error),
             ("peer-connection-error", self._peer_connection_error),
@@ -91,13 +108,13 @@ class Uploads(Transfers):
         ):
             events.connect(event_name, callback)
 
-    def _quit(self):
+    def _quit(self) -> None:
 
         super()._quit()
 
         self.upload_speed = 0
 
-    def _server_login(self, msg):
+    def _server_login(self, msg: Login) -> None:
 
         if not msg.success:
             return
@@ -115,7 +132,7 @@ class Uploads(Transfers):
         self._retry_failed_uploads_timer_id = events.schedule(
             delay=180, callback=self._retry_failed_uploads, repeat=True)
 
-    def _server_disconnect(self, msg):
+    def _server_disconnect(self, msg: ServerDisconnect) -> None:
 
         super()._server_disconnect(msg)
 
@@ -138,7 +155,7 @@ class Uploads(Transfers):
 
     # Load Transfers #
 
-    def _load_transfers(self):
+    def _load_transfers(self) -> None:
 
         for transfer in self._get_stored_transfers(
                 self.transfers_file_path, self._load_transfers_file, load_only_finished=True):
@@ -146,7 +163,7 @@ class Uploads(Transfers):
 
     # Privileges #
 
-    def is_privileged(self, username):
+    def is_privileged(self, username: str) -> bool:
 
         if not username:
             return False
@@ -156,7 +173,7 @@ class Uploads(Transfers):
 
         return self.is_buddy_prioritized(username)
 
-    def is_buddy_prioritized(self, username):
+    def is_buddy_prioritized(self, username: str) -> bool:
 
         if not username:
             return False
@@ -176,7 +193,7 @@ class Uploads(Transfers):
     # Stats/Limits #
 
     @staticmethod
-    def _get_current_file_size(file_path):
+    def _get_current_file_size(file_path: str):
 
         try:
             new_size = os.path.getsize(encode_path(file_path))
@@ -189,7 +206,7 @@ class Uploads(Transfers):
     def get_downloading_users(self):
         return set(self.active_users).union(self.queued_users)
 
-    def get_total_uploads_allowed(self):
+    def get_total_uploads_allowed(self) -> int:
 
         if config.sections["transfers"]["useupslots"]:
             upload_slots = config.sections["transfers"]["uploadslots"]
@@ -204,7 +221,7 @@ class Uploads(Transfers):
 
         return upload_slots
 
-    def get_upload_queue_size(self, username):
+    def get_upload_queue_size(self, username: str) -> int:
 
         if self.is_privileged(username):
             return sum(
@@ -214,10 +231,10 @@ class Uploads(Transfers):
 
         return len(self.queued_transfers)
 
-    def has_active_uploads(self):
+    def has_active_uploads(self) -> bool:
         return bool(self.active_users or self.queued_users)
 
-    def is_queue_limit_reached(self, username):
+    def is_queue_limit_reached(self, username: str):
 
         file_limit = config.sections["transfers"]["filelimit"]
         queue_size_limit = config.sections["transfers"]["queuelimit"] * 1024 * 1024
@@ -230,7 +247,7 @@ class Uploads(Transfers):
 
         return False, None
 
-    def is_slot_limit_reached(self):
+    def is_slot_limit_reached(self) -> bool:
 
         upload_slot_limit = config.sections["transfers"]["uploadslots"]
 
@@ -239,7 +256,7 @@ class Uploads(Transfers):
 
         return len(self.active_users) >= upload_slot_limit
 
-    def is_bandwidth_limit_reached(self):
+    def is_bandwidth_limit_reached(self) -> bool:
 
         bandwidth_limit = config.sections["transfers"]["uploadbandwidth"] * 1024
 
@@ -248,7 +265,7 @@ class Uploads(Transfers):
 
         return self.total_bandwidth >= bandwidth_limit
 
-    def is_new_upload_accepted(self, enforce_limits=True):
+    def is_new_upload_accepted(self, enforce_limits: bool = True) -> bool:
 
         if core.shares is None or core.shares.rescanning:
             return False
@@ -269,7 +286,7 @@ class Uploads(Transfers):
         return True
 
     @staticmethod
-    def is_file_readable(virtual_path, real_path):
+    def is_file_readable(virtual_path: str, real_path: str) -> bool:
 
         try:
             if os.access(encode_path(real_path), os.R_OK):
@@ -284,19 +301,19 @@ class Uploads(Transfers):
 
         return False
 
-    def is_upload_queued(self, username, virtual_path):
+    def is_upload_queued(self, username: str, virtual_path: str) -> bool:
 
         if virtual_path in self.queued_users.get(username, {}):
             return True
 
         return any(upload.virtual_path == virtual_path for upload in self.active_users.get(username, {}).values())
 
-    def update_transfer_limits(self):
+    def update_transfer_limits(self) -> None:
 
         events.emit("update-upload-limits")
 
         use_speed_limit = config.sections["transfers"]["use_upload_speed_limit"]
-        limit_by = config.sections["transfers"]["limitby"]
+        limit_by_total = config.sections["transfers"]["limitby"]
 
         if use_speed_limit == "primary":
             speed_limit = config.sections["transfers"]["uploadlimit"]
@@ -307,19 +324,22 @@ class Uploads(Transfers):
         else:
             speed_limit = 0
 
-        core.send_message_to_network_thread(SetUploadLimit(speed_limit, limit_by))
+        core.send_message_to_network_thread(SetUploadLimit(speed_limit, limit_by_total))
         self._check_upload_queue()
 
     # Transfer Actions #
 
-    def _enqueue_transfer(self, transfer, show_notification=False):
+    def _enqueue_transfer(self, transfer: Transfer, show_notification: bool = False) -> bool:
 
         username = transfer.username
 
         super()._enqueue_transfer(transfer)
 
         if self.is_privileged(username):
-            transfer.modifier = "privileged" if username in core.users.privileged else "prioritized"
+            transfer.status = (
+                TransferStatus.QUEUED_PRIVILEGED if username in core.users.privileged else
+                TransferStatus.QUEUED_PRIORITIZED
+            )
 
         # Clear queue position cache until next position request
         self._queue_positions.clear()
@@ -330,7 +350,7 @@ class Uploads(Transfers):
 
         return True
 
-    def _dequeue_transfer(self, transfer):
+    def _dequeue_transfer(self, transfer: Transfer) -> bool:
 
         username = transfer.username
 
@@ -340,19 +360,17 @@ class Uploads(Transfers):
         if username not in self.queued_users:
             self._user_update_counters.pop(username, None)
 
-        transfer.modifier = None
-
         # Clear queue position cache until next position request
         self._queue_positions.clear()
         self._queue_position_users.pop(username, None)
 
         return True
 
-    def _activate_transfer(self, transfer, token):
+    def _activate_transfer(self, transfer: Transfer, token: int) -> None:
         super()._activate_transfer(transfer, token)
         self._user_update_counters.pop(transfer.username, None)
 
-    def _update_transfer(self, transfer, update_parent=True):
+    def _update_transfer(self, transfer: Transfer, update_parent: bool = True) -> None:
 
         username = transfer.username
 
@@ -364,7 +382,7 @@ class Uploads(Transfers):
 
         events.emit("update-upload", transfer, update_parent)
 
-    def _finish_transfer(self, transfer, already_exists=False):
+    def _finish_transfer(self, transfer: Transfer, already_exists: bool = False) -> None:
 
         username = transfer.username
         virtual_path = transfer.virtual_path
@@ -375,7 +393,7 @@ class Uploads(Transfers):
             self._update_transfer(transfer)
 
         if not already_exists:
-            core.statistics.append_stat_value("completed_uploads", 1)
+            core.statistics.append_stat_value(StatType.COMPLETED_UPLOADS, 1)
 
             real_path = core.shares.virtual2real(
                 virtual_path,
@@ -394,7 +412,7 @@ class Uploads(Transfers):
 
         self._check_upload_queue()
 
-    def _abort_transfer(self, transfer, status=None, denied_message=None, update_parent=True):
+    def _abort_transfer(self, transfer: Transfer, status=None, denied_message=None, update_parent: bool = True) -> None:
 
         if transfer.file_handle is not None:
             log.add_upload(
@@ -410,7 +428,7 @@ class Uploads(Transfers):
         if status:
             events.emit("abort-upload", transfer, status, update_parent)
 
-    def _clear_transfer(self, transfer, denied_message=None, update_parent=True):
+    def _clear_transfer(self, transfer: Transfer, denied_message=None, update_parent: bool = True) -> None:
 
         virtual_path = transfer.virtual_path
         username = transfer.username
@@ -420,7 +438,7 @@ class Uploads(Transfers):
 
         events.emit("clear-upload", transfer, update_parent)
 
-    def _retry_failed_uploads(self):
+    def _retry_failed_uploads(self) -> None:
 
         for failed_uploads in self.failed_users.copy().values():
             for upload in failed_uploads.copy().values():
@@ -431,10 +449,9 @@ class Uploads(Transfers):
                 self._enqueue_transfer(upload)
                 self._update_transfer(upload)
 
-    def _check_queue_upload_allowed(self, username, addr, virtual_path, msg):
+    def _check_queue_upload_allowed(self, username: str, ip_address: str, virtual_path: str, msg: QueueUpload):
 
         # Is user allowed to download?
-        ip_address, _port = addr
         permission_level, reject_reason = core.shares.check_user_permission(username, ip_address)
         real_path = None
         size = None
@@ -481,7 +498,7 @@ class Uploads(Transfers):
 
         return True, None, real_path, size
 
-    def _check_backslash_path_exists(self, username, virtual_path):
+    def _check_backslash_path_exists(self, username: str, virtual_path):
         """Replace a backslash sentinel with an actual backslash in a file path, and check
         if a file for the resulting path exists and is shared."""
 
@@ -546,7 +563,7 @@ class Uploads(Transfers):
 
         return upload_candidate, has_active_uploads
 
-    def _update_user_counter(self, username):
+    def _update_user_counter(self, username: str) -> None:
         """Called when an upload associated with a user has changed.
 
         The user update counter is used by the Round Robin queue system
@@ -558,7 +575,7 @@ class Uploads(Transfers):
             self._user_update_counter += 1
             self._user_update_counters[username] = self._user_update_counter
 
-    def _check_upload_queue(self, upload_candidate=None):
+    def _check_upload_queue(self, upload_candidate: Transfer | None = None) -> None:
         """Find next file to upload."""
 
         final_upload_candidate = None
@@ -629,14 +646,16 @@ class Uploads(Transfers):
         self._unfail_transfer(final_upload_candidate)
         self._activate_transfer(final_upload_candidate, self._token)
 
-        core.send_message_to_peer(
-            username, TransferRequest(
-                direction=TransferDirection.UPLOAD, token=self._token, file=virtual_path,
-                filesize=final_upload_candidate.size))
+        core.send_message_to_peer(username, TransferRequest(
+            direction=TransferDirection.UPLOAD,
+            token=self._token,
+            file_path=virtual_path,
+            file_size=final_upload_candidate.size
+        ))
 
         self._update_transfer(final_upload_candidate)
 
-    def _show_queued_upload_notifications(self):
+    def _show_queued_upload_notifications(self) -> None:
 
         if not config.sections["notifications"]["notification_popup_queued_upload"]:
             self._queue_notification_users.clear()
@@ -644,7 +663,7 @@ class Uploads(Transfers):
 
         for username, queued_uploads in self._queue_notification_users.copy().items():
             num_files = len(queued_uploads)
-            num_folders = len(set(transfer.folder_path for transfer in queued_uploads))
+            num_folders = len({transfer.folder_path for transfer in queued_uploads})
             total_size = human_size(sum(transfer.size for transfer in queued_uploads))
 
             if num_files == 1:
@@ -674,7 +693,7 @@ class Uploads(Transfers):
 
         self._queue_notification_users.clear()
 
-    def enqueue_upload(self, username, virtual_path):
+    def enqueue_upload(self, username: str, virtual_path: str) -> None:
 
         transfer = self.transfers.get(username + virtual_path)
         real_path = core.shares.virtual2real(virtual_path)
@@ -685,7 +704,12 @@ class Uploads(Transfers):
 
         if transfer is None:
             folder_path = os.path.dirname(real_path)
-            transfer = Transfer(username, virtual_path, folder_path, size)
+            transfer = Transfer(
+                username=username,
+                virtual_path=virtual_path,
+                folder_path=folder_path,
+                size=size
+            )
             self._append_transfer(transfer)
         else:
             if transfer in self.active_users.get(username, {}).values():
@@ -710,7 +734,7 @@ class Uploads(Transfers):
         self._update_transfer(transfer)
         self._check_upload_queue()
 
-    def retry_upload(self, transfer):
+    def retry_upload(self, transfer: Transfer) -> None:
 
         username = transfer.username
         active_uploads = self.active_users.get(username, {}).values()
@@ -728,11 +752,13 @@ class Uploads(Transfers):
             # No active upload, transfer a queued upload immediately
             self._check_upload_queue(transfer)
 
-    def retry_uploads(self, uploads):
+    def retry_uploads(self, uploads: dict[Transfer, None]) -> None:
         for upload in uploads:
             self.retry_upload(upload)
 
-    def abort_uploads(self, uploads, denied_message=None, status=TransferStatus.CANCELLED):
+    def abort_uploads(
+        self, uploads: dict[Transfer, None], denied_message=None, status=TransferStatus.CANCELLED
+    ) -> None:
 
         ignored_statuses = {status, TransferStatus.FINISHED}
 
@@ -743,7 +769,7 @@ class Uploads(Transfers):
 
         events.emit("abort-uploads", uploads, status)
 
-    def clear_uploads(self, uploads=None, statuses=None, denied_message=None):
+    def clear_uploads(self, uploads=None, statuses=None, denied_message=None) -> None:
 
         if uploads is None:
             # Clear all uploads
@@ -759,7 +785,7 @@ class Uploads(Transfers):
 
         events.emit("clear-uploads", uploads, statuses)
 
-    def request_shutdown(self):
+    def request_shutdown(self) -> None:
         """Schedule a shutdown after all queued uploads have finished."""
 
         if self.pending_shutdown:
@@ -770,7 +796,7 @@ class Uploads(Transfers):
 
         events.emit("uploads-shutdown-request")
 
-    def cancel_shutdown(self):
+    def cancel_shutdown(self) -> None:
 
         if not self.pending_shutdown:
             return
@@ -780,7 +806,7 @@ class Uploads(Transfers):
 
     # Events #
 
-    def _shares_ready(self, _successful):
+    def _shares_ready(self, _successful: bool) -> None:
         """Process any file transfer queue requests that arrived while
         scanning shares.
         """
@@ -789,10 +815,10 @@ class Uploads(Transfers):
             core.send_message_to_network_thread(EmitNetworkMessageEvents(self._pending_network_msgs[:]))
             self._pending_network_msgs.clear()
 
-    def _user_status(self, msg):
+    def _user_status(self, msg: GetUserStatus) -> None:
         """Server code 7."""
 
-        username = msg.user
+        username = msg.username
 
         if not any(username in users for users in (self.active_users, self.queued_users, self.failed_users)):
             # Ignore irrelevant user status updates
@@ -824,21 +850,21 @@ class Uploads(Transfers):
 
         self._online_users.add(username)
 
-    def _user_stats(self, msg):
+    def _user_stats(self, msg: GetUserStats) -> None:
         """Server code 36."""
 
-        if msg.user == core.users.login_username:
-            self.upload_speed = msg.avgspeed
+        if msg.username == core.users.login_username:
+            self.upload_speed = msg.stats.upload_speed
 
-    def _privileged_users(self, _msg):
+    def _privileged_users(self, _msg: PrivilegedUsers) -> None:
         """Server code 69."""
 
         log.add_transfer("%s privileged users", len(core.users.privileged))
 
-    def _set_connection_stats(self, upload_bandwidth=0, **_unused):
+    def _set_connection_stats(self, upload_bandwidth: int = 0, **_unused) -> None:
         self.total_bandwidth = upload_bandwidth
 
-    def _ban_user(self, username, _ip_address=None):
+    def _ban_user(self, username: str, _ip_address=None) -> None:
         """Ban a user, cancel all the user's uploads, send a 'Banned' message
         via the transfers, and clear the transfers from the uploads list."""
 
@@ -865,7 +891,9 @@ class Uploads(Transfers):
         self.clear_uploads(uploads=removed_uploads, denied_message=status)
         self._check_upload_queue()
 
-    def _peer_connection_error(self, username, conn_type, msgs, is_offline=False, is_timeout=True):
+    def _peer_connection_error(
+        self, username: str, conn_type: ConnectionType, msgs, is_offline: bool = False, is_timeout: bool = True
+    ) -> None:
 
         if not msgs:
             return
@@ -873,16 +901,14 @@ class Uploads(Transfers):
         if conn_type not in {ConnectionType.FILE, ConnectionType.PEER}:
             return
 
-        failed_msg_types = {TransferRequest, FileTransferInit}
-
         for msg in msgs:
-            if msg.__class__ in failed_msg_types:
+            if isinstance(msg, (TransferRequest, FileTransferInit)):
                 self._cant_connect_upload(username, msg.token, is_offline, is_timeout)
 
-    def _peer_connection_closed(self, username, conn_type, msgs, is_offline=False):
+    def _peer_connection_closed(self, username: str, conn_type: ConnectionType, msgs, is_offline=False) -> None:
         self._peer_connection_error(username, conn_type, msgs, is_offline, is_timeout=False)
 
-    def _cant_connect_upload(self, username, token, is_offline, is_timeout):
+    def _cant_connect_upload(self, username: str, token: int, is_offline: bool, is_timeout: bool) -> None:
         """We can't connect to the user, either way (TransferRequest,
         FileTransferInit)."""
 
@@ -910,7 +936,7 @@ class Uploads(Transfers):
 
         self._check_upload_queue()
 
-    def _queue_upload(self, msg):
+    def _queue_upload(self, msg: QueueUpload) -> None:
         """Peer code 43.
 
         Peer remotely queued a download (upload here). This is the
@@ -920,8 +946,8 @@ class Uploads(Transfers):
         """
 
         username = msg.username
-        virtual_path = msg.file
-        allowed, reason, real_path, size = self._check_queue_upload_allowed(username, msg.addr, virtual_path, msg)
+        virtual_path = msg.file_path
+        allowed, reason, real_path, size = self._check_queue_upload_allowed(username, msg.addr.ip, virtual_path, msg)
         is_backslash_path = False
         is_lowercase_path = False
 
@@ -951,7 +977,7 @@ class Uploads(Transfers):
 
         if not allowed:
             if reason and reason != TransferRejectReason.QUEUED:
-                core.send_message_to_peer(username, UploadDenied(virtual_path, reason))
+                core.send_message_to_peer(username, UploadDenied(file_path=virtual_path, reason=reason))
 
             return
 
@@ -969,7 +995,12 @@ class Uploads(Transfers):
                 transfer.transferred_bytes_total = 0
                 transfer.speed = transfer.avg_speed = transfer.time_elapsed = transfer.time_left = 0
         else:
-            transfer = Transfer(username, virtual_path, folder_path, size)
+            transfer = Transfer(
+                username=username,
+                virtual_path=virtual_path,
+                folder_path=folder_path,
+                size=size
+            )
             self._append_transfer(transfer)
 
         transfer.is_backslash_path = is_backslash_path
@@ -983,7 +1014,7 @@ class Uploads(Transfers):
 
         self._check_upload_queue()
 
-    def _transfer_request(self, msg):
+    def _transfer_request(self, msg: TransferRequest) -> None:
         """Peer code 40."""
 
         username = msg.username
@@ -998,14 +1029,14 @@ class Uploads(Transfers):
 
         log.add_transfer("Responding to legacy upload request %s for file %s from user %s, "
                          "allowed: %s, reason: %s",
-                         (response.token, msg.file, username, response.allowed, response.reason))
+                         (response.token, msg.file_path, username, response.allowed, response.reason))
 
         core.send_message_to_peer(username, response)
 
         if response.reason == TransferRejectReason.QUEUED:
             self._check_upload_queue()
 
-    def _transfer_request_uploads(self, msg):
+    def _transfer_request_uploads(self, msg: TransferRequest) -> TransferResponse | None:
         """Remote peer is requesting to download a file through your upload
         queue.
 
@@ -1014,7 +1045,7 @@ class Uploads(Transfers):
         """
 
         username = msg.username
-        virtual_path = msg.file
+        virtual_path = msg.file_path
         token = msg.token
         is_backslash_path = False
 
@@ -1022,7 +1053,7 @@ class Uploads(Transfers):
                          (token, virtual_path, username))
 
         # Is user allowed to download?
-        allowed, reason, real_path, size = self._check_queue_upload_allowed(username, msg.addr, virtual_path, msg)
+        allowed, reason, real_path, size = self._check_queue_upload_allowed(username, msg.addr.ip, virtual_path, msg)
 
         if reason == TransferRejectReason.FILE_NOT_SHARED:
             # Possibly a file path with a backslash sentinel that should be substituted
@@ -1054,7 +1085,12 @@ class Uploads(Transfers):
                 transfer.transferred_bytes_total = 0
                 transfer.speed = transfer.avg_speed = transfer.time_elapsed = transfer.time_left = 0
         else:
-            transfer = Transfer(username, virtual_path, folder_path, size)
+            transfer = Transfer(
+                username=username,
+                virtual_path=virtual_path,
+                folder_path=folder_path,
+                size=size
+            )
             self._append_transfer(transfer)
 
         transfer.is_backslash_path = is_backslash_path
@@ -1067,7 +1103,7 @@ class Uploads(Transfers):
 
         return TransferResponse(allowed=False, reason=TransferRejectReason.QUEUED, token=token)
 
-    def _transfer_response(self, msg):
+    def _transfer_response(self, msg: TransferResponse) -> None:
         """Peer code 41.
 
         Received a response to the file request from the peer
@@ -1078,7 +1114,7 @@ class Uploads(Transfers):
         reason = msg.reason
 
         log.add_transfer("Received response for upload with token: %s, allowed: %s, "
-                         "reason: %s, file size: %s", (token, msg.allowed, reason, msg.filesize))
+                         "reason: %s, file size: %s", (token, msg.allowed, reason, msg.file_size))
 
         upload = self.active_users.get(username, {}).get(token)
 
@@ -1090,8 +1126,8 @@ class Uploads(Transfers):
             log.add_transfer("Upload with token %s already has an existing file connection", token)
             return
 
-        if reason is not None:
-            if reason in TransferStatus.__dict__.values() or reason == TransferRejectReason.DISALLOWED_EXTENSION:
+        if not msg.allowed:
+            if reason in TransferStatus.__members__.values() or reason == TransferRejectReason.DISALLOWED_EXTENSION:
                 # Don't allow internal statuses as reason
                 reason = TransferRejectReason.CANCELLED
 
@@ -1107,10 +1143,10 @@ class Uploads(Transfers):
             self._check_upload_queue()
             return
 
-        core.send_message_to_peer(upload.username, FileTransferInit(token=token, is_outgoing=True))
+        core.send_message_to_peer(upload.username, FileTransferInit(token))
         self._check_upload_queue()
 
-    def _transfer_timeout(self, transfer):
+    def _transfer_timeout(self, transfer: Transfer) -> None:
 
         if transfer.request_timer_id is None:
             return
@@ -1121,7 +1157,7 @@ class Uploads(Transfers):
         super()._transfer_timeout(transfer)
         self._check_upload_queue()
 
-    def _upload_file_error(self, username, token, error):
+    def _upload_file_error(self, username: str, token: int, error) -> None:
         """Networking thread encountered a local file error for upload."""
 
         upload = self.active_users.get(username, {}).get(token)
@@ -1140,24 +1176,18 @@ class Uploads(Transfers):
         log.add(_("Upload I/O error: %s"), error)
         self._check_upload_queue()
 
-    def _file_transfer_init(self, msg):
+    def _file_upload_init(self, username: str, token: int, sock) -> None:
         """We are requesting to start uploading a file to a peer."""
 
-        if not msg.is_outgoing:
-            # Transfer init message received from another peer, ignore
-            return
-
-        username = msg.username
-        token = msg.token
         upload = self.active_users.get(username, {}).get(token)
 
         if upload is None or upload.sock is not None:
             log.add_transfer("Sending file upload init message with unknown token %s, closing connection", token)
-            core.send_message_to_network_thread(CloseConnection(msg.sock))
+            core.send_message_to_network_thread(CloseConnection(sock))
             return
 
         virtual_path = upload.virtual_path
-        sock = upload.sock = msg.sock
+        upload.sock = sock
         need_update = True
         upload_started = False
 
@@ -1183,7 +1213,7 @@ class Uploads(Transfers):
             upload.file_handle = file_handle
             upload.start_time = time.monotonic() - upload.time_elapsed
 
-            core.statistics.append_stat_value("started_uploads", 1)
+            core.statistics.append_stat_value(StatType.STARTED_UPLOADS, 1)
             upload_started = True
 
             log.add_upload(
@@ -1197,7 +1227,7 @@ class Uploads(Transfers):
             if upload.size > 0:
                 upload.status = TransferStatus.TRANSFERRING
                 core.send_message_to_network_thread(UploadFile(
-                    sock=sock, token=token, file=file_handle, size=upload.size
+                    sock=sock, token=token, file_handle=file_handle, file_size=upload.size
                 ))
 
             else:
@@ -1208,10 +1238,12 @@ class Uploads(Transfers):
             self._update_transfer(upload)
 
         if upload_started:
-            # Must be be emitted after the final update to prevent inconsistent state
+            # Must be emitted after the final update to prevent inconsistent state
             core.pluginhandler.upload_started_notification(username, virtual_path, real_path)
 
-    def _file_upload_progress(self, username, token, offset, bytes_sent, speed=None):
+    def _file_upload_progress(
+        self, username: str, token: int, sock: socket, offset, bytes_sent, speed=None
+    ) -> None:
         """A file upload is in progress."""
 
         upload = self.active_users.get(username, {}).get(token)
@@ -1219,21 +1251,14 @@ class Uploads(Transfers):
         if upload is None:
             return
 
-        if upload.request_timer_id is not None:
-            events.cancel_scheduled(upload.request_timer_id)
-            upload.request_timer_id = None
-
-        if upload.last_byte_offset is None:
-            upload.last_byte_offset = offset
-
-        self._update_transfer_progress(
-            upload, stat_id="uploaded_size",
+        if self._update_transfer_progress(
+            upload, sock=sock, stat_id=StatType.UPLOADED_SIZE,
             current_byte_offset=(offset + bytes_sent) if offset is not None else None,
             speed=speed
-        )
-        self._update_transfer(upload)
+        ):
+            self._update_transfer(upload)
 
-    def _file_connection_closed(self, username, token, sock, timed_out):
+    def _file_connection_closed(self, username: str, token: int, sock, timed_out) -> None:
         """A file upload connection has closed for any reason."""
 
         upload = self.active_users.get(username, {}).get(token)
@@ -1271,11 +1296,11 @@ class Uploads(Transfers):
 
         self._check_upload_queue()
 
-    def _place_in_queue_request(self, msg):
+    def _place_in_queue_request(self, msg: PlaceInQueueRequest) -> None:
         """Peer code 51."""
 
         username = msg.username
-        virtual_path = msg.file
+        virtual_path = msg.file_path
         upload = self.queued_users.get(username, {}).get(virtual_path)
 
         if upload is None:
@@ -1328,8 +1353,10 @@ class Uploads(Transfers):
         self._privileged_position_requested = is_privileged_queue
 
         if queue_position > 0:
-            core.send_message_to_peer(
-                username, PlaceInQueueResponse(virtual_path, queue_position))
+            core.send_message_to_peer(username, PlaceInQueueResponse(
+                file_path=virtual_path,
+                place=queue_position
+            ))
 
         # Update queue position in our list of uploads
         upload.queue_position = queue_position

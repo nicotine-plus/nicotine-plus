@@ -4,8 +4,10 @@
 from gi.repository import Gtk
 
 from pynicotine.core import core
+from pynicotine.gtkgui.application import GTK_API_VERSION
 from pynicotine.gtkgui.widgets import ui
 from pynicotine.gtkgui.widgets.popover import Popover
+from pynicotine.gtkgui.widgets.popupmenu import PopupMenu
 from pynicotine.gtkgui.widgets.textview import TextView
 
 
@@ -27,12 +29,24 @@ class RoomWall(Popover):
             height=500
         )
 
-        self.room = None
+        self.room_name = None
         self.message_view = TextView(self.message_view_container, editable=False, vertical_margin=4,
                                      pixels_above_lines=3, pixels_below_lines=3)
+        self.extra_menu = None
+
+        if GTK_API_VERSION >= 4:
+            self.extra_menu = PopupMenu(window.application)
+            self.extra_menu.add_items(("#" + _("Remove Message"), self.on_remove_message))
+            self.extra_menu.update_model()
+            self.message_entry.set_extra_menu(self.extra_menu.model)
 
     def destroy(self):
+
         self.message_view.destroy()
+
+        if self.extra_menu is not None:
+            self.extra_menu.destroy()
+
         super().destroy()
 
     def _update_message_list(self, tickers):
@@ -48,7 +62,7 @@ class RoomWall(Popover):
 
         entry_text = self.message_entry.get_text()
         login_username = core.users.login_username
-        tickers = core.chatrooms.joined_rooms[self.room].tickers
+        tickers = core.chatrooms.joined_rooms[self.room_name].tickers
         old_ticker = tickers.get(login_username, "")
 
         if entry_text == old_ticker or not login_username:
@@ -62,19 +76,23 @@ class RoomWall(Popover):
             self.message_view.add_line(f"> [{login_username}] {entry_text}", prepend=True)
             self.message_entry.set_text("")
 
-        core.chatrooms.request_update_ticker(self.room, entry_text)
+        core.chatrooms.request_update_ticker(self.room_name, entry_text)
 
     def on_icon_pressed(self, _entry, icon_pos, *_args):
 
         if icon_pos == Gtk.EntryIconPosition.SECONDARY:
-            # Clear message
-            self.message_entry.set_text("")
+            self.on_remove_message()
+            return
 
+        self.on_set_room_wall_message()
+
+    def on_remove_message(self, *_args):
+        self.message_entry.set_text("")
         self.on_set_room_wall_message()
 
     def _on_show(self, *_args):
 
-        tickers = core.chatrooms.joined_rooms[self.room].tickers
+        tickers = core.chatrooms.joined_rooms[self.room_name].tickers
         login_username = core.users.login_username
 
         self._update_message_list(tickers)

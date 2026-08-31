@@ -9,6 +9,8 @@
 # SPDX-FileCopyrightText: 2001-2003 Alexander Kanavin
 # SPDX-License-Identifier: GPL-3.0-or-later
 
+from __future__ import annotations
+
 import os
 import sys
 
@@ -16,9 +18,11 @@ from collections import defaultdict
 
 from pynicotine.events import events
 from pynicotine.i18n import apply_translations
-from pynicotine.utils import encode_path
-from pynicotine.utils import load_file
-from pynicotine.utils import write_file_and_backup
+from pynicotine.utils import (
+    encode_path,
+    load_file,
+    write_file_and_backup
+)
 
 
 class Config:
@@ -46,19 +50,20 @@ class Config:
         self.config_loaded = False
         self.sections = defaultdict(dict)
         self.defaults = {}
-        self.removed_options = {}
+        self.removed_options: dict[str, tuple[str, ...]] = {}
         self._parser = None
 
     @staticmethod
-    def get_user_folders():
+    def get_user_folders() -> tuple[str, str]:
         """Returns a tuple:
 
         - the config folder
         - the data folder
         """
 
-        script_folder_path = os.path.dirname(sys.argv[0])
-        portable_folder_path = os.path.join(script_folder_path, "portable")
+        is_frozen = getattr(sys, "frozen", False)
+        root_folder_path = os.path.dirname(sys.executable if is_frozen else sys.argv[0])
+        portable_folder_path = os.path.join(root_folder_path, "portable")
 
         if os.path.isdir(portable_folder_path):
             data_folder_path = os.path.join(portable_folder_path, "data")
@@ -78,7 +83,7 @@ class Config:
         if os.path.isdir(encode_path(legacy_folder_path)):
             return legacy_folder_path, legacy_folder_path
 
-        def xdg_path(xdg, default):
+        def xdg_path(xdg: str, default: str) -> str:
             path = os.environ.get(xdg)
             path = path.split(":")[0] if path else default
 
@@ -89,13 +94,13 @@ class Config:
 
         return config_folder_path, data_folder_path
 
-    def set_config_file(self, file_path):
+    def set_config_file(self, file_path: str) -> None:
         self.config_file_path = os.path.abspath(file_path)
 
-    def set_data_folder(self, folder_path):
+    def set_data_folder(self, folder_path: str) -> None:
         self.data_folder_path = os.environ["NICOTINE_DATA_HOME"] = os.path.abspath(folder_path)
 
-    def create_config_folder(self):
+    def create_config_folder(self) -> bool:
         """Create the folder for storing the config file in, if the folder
         doesn't exist."""
 
@@ -120,7 +125,7 @@ class Config:
 
         return True
 
-    def create_data_folder(self):
+    def create_data_folder(self) -> None:
         """Create the folder for storing data in (shared files etc.), if the
         folder doesn't exist."""
 
@@ -136,7 +141,7 @@ class Config:
             log.add(_("Cannot create folder %(path)s: %(error)s"),
                     {"path": self.data_folder_path, "error": error})
 
-    def load_config(self, isolated_mode=False):
+    def load_config(self, isolated_mode: bool = False) -> None:
 
         if self.config_loaded:
             return
@@ -159,7 +164,6 @@ class Config:
                 "login": "",
                 "passw": "",
                 "interface": "",
-                "ctcpmsgs": False,
                 "autosearch": [],
                 "autoreply": "",
                 "portrange": (2234, 2234),
@@ -433,6 +437,9 @@ class Config:
                 "enable": True,
                 "enabled": []
             },
+            "ctcp": {
+                "enable": True
+            },
             "statistics": {
                 "since_timestamp": 0,
                 "started_downloads": 0,
@@ -475,7 +482,8 @@ class Config:
                 "userencoding",
                 "firewalled",
                 "command_aliases",
-                "upnp_interval"
+                "upnp_interval",
+                "ctcpmsgs"
             ),
             "ui": (
                 "enabletrans",
@@ -601,18 +609,18 @@ class Config:
 
         events.connect("quit", self._quit)
 
-    def need_config(self):
+    def need_config(self) -> bool:
         # Check if we have specified a username or password
         return not self.sections["server"]["login"] or not self.sections["server"]["passw"]
 
-    def _parse_config(self, file_path):
+    def _parse_config(self, file_path: str) -> None:
         """Parses the config file."""
 
         with open(encode_path(file_path), "a+", encoding="utf-8") as file_handle:
             file_handle.seek(0)
             self._parser.read_file(file_handle)
 
-    def _migrate_config(self):
+    def _migrate_config(self) -> None:
 
         # Map legacy folder/user grouping modes (3.1.0)
         for section, option in (
@@ -690,7 +698,11 @@ class Config:
         if expand_searches is not None:
             self.sections["searches"]["expand_results"] = "all" if expand_searches else "none"
 
-    def _set_config(self):
+        # Migrate accidentally inverted CTCP option (3.4.0)
+        if self.sections["server"].get("ctcpmsgs", False):
+            self.sections["ctcp"]["enable"] = False
+
+    def _set_config(self) -> None:
         """Set config values parsed from file earlier."""
 
         from ast import literal_eval
@@ -784,10 +796,10 @@ class Config:
 
         self.config_loaded = True
 
-    def _write_config_callback(self, file_path):
+    def _write_config_callback(self, file_path) -> None:
         self._parser.write(file_path)
 
-    def write_configuration(self):
+    def write_configuration(self) -> None:
 
         if not self.config_loaded:
             return
@@ -819,7 +831,7 @@ class Config:
 
         write_file_and_backup(self.config_file_path, self._write_config_callback, protect=True)
 
-    def write_config_backup(self, file_path):
+    def write_config_backup(self, file_path: str) -> None:
 
         from pynicotine.logfacility import log
 
@@ -845,7 +857,7 @@ class Config:
 
         log.add(_("Config backed up to: %s"), file_path)
 
-    def _quit(self):
+    def _quit(self) -> None:
 
         if self._parser is not None:
             self._parser.clear()

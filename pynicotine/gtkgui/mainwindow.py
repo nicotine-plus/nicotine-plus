@@ -35,6 +35,7 @@ from pynicotine.gtkgui.widgets import ui
 from pynicotine.gtkgui.widgets.dialogs import MessageDialog
 from pynicotine.gtkgui.widgets.iconnotebook import IconNotebook
 from pynicotine.gtkgui.widgets.popupmenu import PopupMenu
+from pynicotine.gtkgui.widgets.textentry import MessageEntry
 from pynicotine.gtkgui.widgets.textentry import TextSearchBar
 from pynicotine.gtkgui.widgets.textview import TextView
 from pynicotine.gtkgui.widgets.theme import USER_STATUS_ICON_NAMES
@@ -58,7 +59,6 @@ class MainWindow(Window):
         self.auto_away = False
         self.away_timer_id = None
         self.away_cooldown_time = 0
-        self.is_fullscreen = False
         self.gesture_click = None
         self.window_active_handler = None
         self.window_visible_handler = None
@@ -109,6 +109,7 @@ class MainWindow(Window):
             self.log_container,
             self.log_search_bar,
             self.log_view_container,
+            self.message_entry_container,
             self.private_content,
             self.private_end,
             self.private_entry,
@@ -221,23 +222,30 @@ class MainWindow(Window):
         self.scan_progress_label.freeze_notify()
 
         # Logging
+        self.message_entry = MessageEntry(
+            self.application, command_callback=core.pluginhandler.trigger_cli_command_event,
+            is_compact=True, enable_tab_completion=True
+        )
         self.log_view = TextView(
             self.log_view_container, auto_scroll=not config.sections["logging"]["logcollapsed"],
-            parse_urls=False, editable=False, vertical_margin=5, pixels_below_lines=2
+            parse_urls=False, editable=False, vertical_margin=2, pixels_below_lines=2,
+            message_entry=self.message_entry
         )
         self.log_search_bar = TextSearchBar(
             self.log_view.widget, self.log_search_bar, controller_widget=self.log_container,
             placeholder_text=_("Search log…")
         )
+        self.message_entry.set_parent(container=self.message_entry_container, chat_view=self.log_view)
 
         self.create_log_context_menu()
-        events.connect("log-message", self.log_callback)
 
         # Events
         for event_name, callback in (
+            ("cli-completions", self.update_completions),
+            ("log-message", self.log_callback),
             ("quit", self.on_quit),
-            ("server-login", self.update_user_status),
-            ("server-disconnect", self.update_user_status),
+            ("server-login", self.server_login),
+            ("server-disconnect", self.server_disconnect),
             ("set-connection-stats", self.set_connection_stats),
             ("shares-ready", self.shares_ready),
             ("shares-scanning", self.shares_scanning),
@@ -382,7 +390,6 @@ class MainWindow(Window):
         self.set_urgency_hint(False)
 
     def on_window_fullscreen_changed_gtk4(self, *_args):
-        self.is_fullscreen = self.widget.is_fullscreen()
         self.toggle_fullscreen_toolbar()
 
     def on_window_state_changed_gtk3(self, _window, event):
@@ -390,7 +397,6 @@ class MainWindow(Window):
         if not event.changed_mask & Gdk.WindowState.FULLSCREEN:
             return
 
-        self.is_fullscreen = (event.new_window_state & Gdk.WindowState.FULLSCREEN)
         self.toggle_fullscreen_toolbar()
 
     def on_window_visible_changed(self, *_args):
@@ -406,39 +412,39 @@ class MainWindow(Window):
 
         elif self.privatechat.highlighted_users:
             # Private Chats have a higher priority
-            user, (mention_type, mention_keyword) = list(self.privatechat.highlighted_users.items())[-1]
+            username, (mention_type, mention_keyword) = list(self.privatechat.highlighted_users.items())[-1]
 
             if mention_type == "self":
-                notification_text = _("Mentioned by %(user)s in Private") % {"user": user}
+                notification_text = _("Mentioned by %(user)s in Private") % {"user": username}
 
             elif mention_type == "keyword":
                 notification_text = _("Keyword %(keyword)s Mentioned by %(user)s in Private") % {
                     "keyword": mention_keyword,
-                    "user": user
+                    "user": username
                 }
             else:
-                notification_text = _("Private Message from %(user)s") % {"user": user}
+                notification_text = _("Private Message from %(user)s") % {"user": username}
 
             self.set_urgency_hint(True)
 
         elif self.chatrooms.highlighted_rooms:
             # Allow for the possibility the username is not available
-            room, (user, mention_type, mention_keyword) = list(self.chatrooms.highlighted_rooms.items())[-1]
+            room_name, (username, mention_type, mention_keyword) = list(self.chatrooms.highlighted_rooms.items())[-1]
 
             if mention_type == "self":
-                notification_text = _("Mentioned by %(user)s in Room %(room)s") % {"user": user, "room": room}
+                notification_text = _("Mentioned by %(user)s in Room %(room)s") % {"user": username, "room": room_name}
 
             elif mention_type == "keyword":
                 notification_text = _("Keyword %(keyword)s Mentioned by %(user)s in Room %(room)s") % {
                     "keyword": mention_keyword,
-                    "user": user,
-                    "room": room
+                    "user": username,
+                    "room": room_name
                 }
 
             elif mention_type == "username":
                 notification_text = _("Message by Watched User %(user)s in Room %(room)s") % {
                     "user": mention_keyword,
-                    "room": room
+                    "room": room_name
                 }
 
             self.set_urgency_hint(True)
@@ -678,7 +684,7 @@ class MainWindow(Window):
         This is used when changing the active notebook tab.
         """
 
-        if config.sections["ui"]["header_bar"] and not self.is_fullscreen:
+        if config.sections["ui"]["header_bar"] and not self.is_fullscreen():
             self.hide_current_header_bar()
             self.show_header_bar(page_id)
         else:
@@ -722,7 +728,7 @@ class MainWindow(Window):
         if not config.sections["ui"]["header_bar"]:
             return
 
-        if self.is_fullscreen:
+        if self.is_fullscreen():
             self.hide_current_header_bar()
             self.show_toolbar(self.current_page_id, entering_fullscreen=True)
             return
@@ -1002,6 +1008,9 @@ class MainWindow(Window):
             self.remove_away_timer()
 
         # Status bar
+        if core.uploads.pending_shutdown:
+            return
+
         username = core.users.login_username
         icon_name = USER_STATUS_ICON_NAMES[status]
         icon_args = (Gtk.IconSize.BUTTON,) if GTK_API_VERSION == 3 else ()  # pylint: disable=no-member
@@ -1033,8 +1042,15 @@ class MainWindow(Window):
             self.user_status_button.set_active(False)
             toggle_status_action.set_enabled(True)
 
+    def server_login(self, msg):
+        if msg.success:
+            self.update_user_status()
+
+    def server_disconnect(self, *_args):
+        self.update_user_status()
+
     def user_status(self, msg):
-        if msg.user == core.users.login_username:
+        if msg.username == core.users.login_username:
             self.update_user_status()
 
     # Search #
@@ -1164,13 +1180,16 @@ class MainWindow(Window):
     def log_callback(self, timestamp_format, msg, title, level):
         events.invoke_main_thread(self.update_log, timestamp_format, msg, title, level)
 
+    def update_completions(self, completions):
+        self.message_entry.set_completions(completions)
+
     def update_log(self, timestamp_format, msg, title, level):
 
         if title:
             MessageDialog(application=self.application, title=title, message=msg, selectable=True).present()
 
         # Keep verbose debug messages out of statusbar to make it more useful
-        if level not in {"transfer", "connection", "message", "miscellaneous"}:
+        if level not in {"transfer", "connection", "message", "miscellaneous", "command"}:
             self.set_status_text(msg)
 
         self.log_view.add_line(msg, timestamp_format=timestamp_format)
@@ -1259,10 +1278,6 @@ class MainWindow(Window):
 
     def shares_ready(self, successful):
 
-        if core.shares.rescanning:
-            # Scanner was restarted
-            return
-
         self.scan_progress_container.set_visible(not successful)
         self.scan_progress_spinner.stop()
 
@@ -1349,6 +1364,7 @@ class MainWindow(Window):
         self.notebook.destroy()
         self.log_search_bar.destroy()
         self.log_view.destroy()
+        self.message_entry.destroy()
         self.popup_menu_log_view.destroy()
         self.popup_menu_log_categories.destroy()
 
