@@ -689,7 +689,7 @@ class Search:
 
     def _append_file_info(self, file_list: list[FileInfo], fileinfo: FileInfo) -> None:
 
-        file_path = cast(str, fileinfo[0])
+        file_path = cast("str", fileinfo[0])
         file_path_lower = file_path.lower()
         excluded_phrase = next((phrase for phrase in self.excluded_phrases if phrase in file_path_lower), None)
 

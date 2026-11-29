@@ -790,7 +790,6 @@ class PluginHandler:
                 try:
                     if module.__file__.startswith(plugin_path):
                         sys.modules.pop(name, None)
-                        del module
 
                 except AttributeError:
                     # Builtin module

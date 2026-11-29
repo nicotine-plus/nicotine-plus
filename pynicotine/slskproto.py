@@ -45,15 +45,15 @@ from pynicotine.logfacility import log
 from pynicotine.portmapper import PortMapper
 from pynicotine.slskmessages import (
     DISTRIBUTED_MESSAGE_CLASSES,
-    PEER_MESSAGE_CLASSES,
+    DOUBLE_UINT32_UNPACK,
     PEER_INIT_MESSAGE_CLASSES,
+    PEER_MESSAGE_CLASSES,
     SERVER_MESSAGE_CLASSES,
     SERVER_USERNAME,
-    DOUBLE_UINT32_UNPACK,
     UINT32_UNPACK,
-    Address,
     AcceptChildren,
     AddAllowedResponse,
+    Address,
     BranchLevel,
     BranchRoot,
     CantConnectToPeer,
@@ -79,12 +79,12 @@ from pynicotine.slskmessages import (
     Login,
     MessageParser,
     MessageType,
-    PossibleParents,
     ParentCandidate,
     ParentMinSpeed,
     ParentSpeedRatio,
     PeerInit,
     PierceFireWall,
+    PossibleParents,
     Relogged,
     RemoveAllowedResponse,
     ResetDistributed,
@@ -2150,10 +2150,12 @@ class NetworkThread(Thread):
 
         return idx
 
-    def _write_download_file(self, file_download: DownloadFile, data, data_len: int) -> None:
+    def _write_download_file(self, file_download: DownloadFile, data: bytes) -> None:
 
         if not data:
             return
+
+        data_len = len(data)
 
         file_download.speed += data_len
         self._total_download_bandwidth += data_len
@@ -2161,16 +2163,18 @@ class NetworkThread(Thread):
         file_download.file_handle.write(data)
         file_download.num_bytes_left -= data_len
 
-    def _process_download(self, conn, data: bytes, data_len: int) -> bool:
+    def _process_download(self, conn, data: bytes) -> bool:
 
         file_download = self._file_download_msgs[conn]
         idx = file_download.num_bytes_left
 
+        data_len = len(data)
+
         try:
             if data_len > idx:
-                self._write_download_file(file_download, memoryview(data)[:idx], idx)
+                self._write_download_file(file_download, memoryview(data)[:idx])  # pyright: ignore[reportArgumentType]
             else:
-                self._write_download_file(file_download, data, data_len)
+                self._write_download_file(file_download, data)
 
         except (OSError, ValueError) as error:
             events.emit_main_thread(
@@ -2914,7 +2918,7 @@ class NetworkThread(Thread):
         if not is_file_download:
             conn.in_buffer += data
 
-        elif not self._process_download(conn, data, data_len):
+        elif not self._process_download(conn, data):
             return False  # Close the connection
 
         if use_download_limit:

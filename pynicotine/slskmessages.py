@@ -285,8 +285,8 @@ class SharedFile:
     extension: None  # Obsolete, kept for compatibility
     attributes: FileAttributes
 
-    def serialize(self) -> tuple[int, str, int, None, FileAttributes]:
-        return (self.code, self.path, self.size, self.extension, self.attributes)
+    def serialize(self) -> tuple[int, str, int, None, dict[FileAttribute, int]]:
+        return (self.code, self.path, self.size, self.extension, self.attributes.serialize())
 
 
 @dataclass(slots=True, eq=False)
@@ -683,7 +683,7 @@ def pack_uint64(content: int) -> bytes:
 def pack_file_info(fileinfo: FileInfo) -> bytearray:
 
     virtual_file_path, size, quality, duration = cast(
-        tuple[str, int, "AudioQuality | None", int | None], fileinfo
+        "tuple[str, int, AudioQuality | None, int | None]", fileinfo
     )
     bitrate = is_vbr = samplerate = bitdepth = None
 
