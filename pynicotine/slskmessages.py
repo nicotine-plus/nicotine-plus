@@ -3876,7 +3876,7 @@ class UploadFailed(PeerMessage):
     in the hope that any discrepancies can be figured out later, or they should
     ignore the message if the transfer was cancelled by them intentionally. The
     sender can also provide an UploadDenied (peer code 50) message to reject
-    further attempts if a particular reason exists such as a persistant error.
+    further attempts if a particular reason exists such as a persistent error.
     """
 
     CODE = 46
@@ -4028,18 +4028,10 @@ class FileOffset(FileMessage):
     more than 2 GB of the file has been downloaded, and the download is
     resumed. In consequence, the client sends an invalid file offset of -1.
 
-    If the offset is more than or equal to the expected file size, then this
-    transfer has gone wrong due to an earlier mistake so attempting to resume it
-    again from beyond the end of file is an error. Similarly it is also an error
-    if the transfer stalls before reaching its end. The uploading peer should
-    abort and send an UploadFailed (peer code 46) message whenever a size
-    mismatch occurs, since otherwise the downloaded copy will probably end up
-    becoming corrupt. Most clients tend to behave improperly in such cases.
-
     This message shall only be sent once per each file transmission, and any
     received after the first must be ignored. The downloading peer should
     instead re-queue failed transfers in the normal way, and may need to start
-    again from the beginning at offset 0 if necessary on the next attempt.
+    again from the beginning at offset 0 if another attempt is necessary.
     """
 
     offset: int

@@ -10,14 +10,14 @@
 Since the official Soulseek client and server is proprietary software, this
 documentation has been compiled thanks to years of reverse engineering efforts.
 The protocol is old and rigid, with various client implementations existing in
-the wild. Careful coordination between clients is absolutely essential. Do not
+the wild. Careful coordination between clients is necessary. Please don't
 extend the protocol without the approval of Soulseek's administrators.
 
 Please use existing client implementations when possible instead of
-implementing your own. Clients need a lot of fine details to ensure proper
-compatibility with the server and other peers, but this documentation does
-not necessarily capture all of them. The risk of introducing subtle bugs that
-have a negative effect on the network is very high.
+implementing your own. There are a lot of subtle details to get right to ensure
+compatibility with other clients, and this documentation does not necessarily
+capture all of them. The risk of introducing bugs that have a negative effect
+on the network is also high.
 
 If you find any inconsistencies, errors or omissions in the documentation,
 please report them.
@@ -3131,7 +3131,7 @@ The recipient may re-queue the upload (download on their end) to try again
 in the hope that any discrepancies can be figured out later, or they should
 ignore the message if the transfer was cancelled by them intentionally. The
 sender can also provide an [UploadDenied](#peer-code-50) message to reject
-further attempts if a particular reason exists such as a persistant error.
+further attempts if a particular reason exists such as a persistent error.
 
 ### Data Order
 
@@ -3149,7 +3149,7 @@ further attempts if a particular reason exists such as a persistant error.
 
 This message is sent to reject [QueueUpload](#peer-code-43) attempts and
 previously queued files. The reason for rejection should appear in the
-downloads list of the recipient and they shall cease.
+downloads list of the recipient and they shall abort.
 
 ### Data Order
 
@@ -3256,18 +3256,10 @@ Note that Soulseek NS fails to read the size of an incomplete download if
 more than 2 GB of the file has been downloaded, and the download is
 resumed. In consequence, the client sends an invalid file offset of -1.
 
-If the offset is more than or equal to the expected file size, then this
-transfer has gone wrong due to an earlier mistake so attempting to resume it
-again from beyond the end of file is an error. Similarly it is also an error
-if the transfer stalls before reaching its end. The uploading peer should
-abort and send an [UploadFailed](#peer-code-46) message whenever a size
-mismatch occurs, since otherwise the downloaded copy will probably end up
-becoming corrupt. Most clients tend to behave improperly in such cases.
-
 This message shall only be sent once per each file transmission, and any
 received after the first must be ignored. The downloading peer should
 instead re-queue failed transfers in the normal way, and may need to start
-again from the beginning at offset 0 if necessary on the next attempt.
+again from the beginning at offset 0 if another attempt is necessary.
 
 ### Data Order
 
