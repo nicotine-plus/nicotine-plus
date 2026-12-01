@@ -11,8 +11,8 @@ import struct
 import sys
 import time
 
-from collections.abc import Callable
 from collections import defaultdict
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from enum import StrEnum
 from errno import ENOTCONN, EWOULDBLOCK
@@ -881,7 +881,7 @@ class NetworkThread(Thread):
         else:
             self._connect_to_peer(username, addr, init)
 
-    def _connect_to_peer(self, username: str, addr, init: PeerInit, pierce_token=None) -> None:
+    def _connect_to_peer(self, username: str, addr: Address, init: PeerInit, pierce_token=None) -> None:
         """Initiate a connection with a peer."""
 
         conn_type = init.conn_type
@@ -2172,7 +2172,7 @@ class NetworkThread(Thread):
 
         try:
             if data_len > idx:
-                self._write_download_file(file_download, memoryview(data)[:idx])  # pyright: ignore[reportArgumentType]
+                self._write_download_file(file_download, memoryview(data)[:idx])
             else:
                 self._write_download_file(file_download, data)
 

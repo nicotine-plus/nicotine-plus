@@ -13,9 +13,7 @@ from typing import BinaryIO, ClassVar
 
 from pynicotine.config import config
 from pynicotine.events import events
-from pynicotine.utils import encode_path
-from pynicotine.utils import open_file_path
-from pynicotine.utils import safe_path_join
+from pynicotine.utils import encode_path, open_file_path, safe_path_join
 
 
 @dataclass(slots=True, eq=False)
@@ -230,9 +228,9 @@ class Logger:
         file_handle.seek(0, os.SEEK_END)
         return b"".join(blocks).splitlines()[-num_lines:]
 
-    def read_log(self, folder_path: str, basename: str, num_lines: int):
+    def read_log(self, folder_path: str, basename: str, num_lines: int) -> list[bytes]:
 
-        lines = None
+        lines: list[bytes] = []
         log_file = None
 
         try:
