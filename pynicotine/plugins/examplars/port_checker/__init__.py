@@ -42,7 +42,7 @@ class Plugin(BasePlugin):
     def incoming_public_chat_notification(self, room, user, message):
 
         if (room != self.check_room or not self.settings["keyword_enabled"]
-                or self.core.users.login_user == user):
+                or self.core.users.login_username == user):
             return
 
         if not self.throttle.ok_to_respond(room, user, message, 10):
