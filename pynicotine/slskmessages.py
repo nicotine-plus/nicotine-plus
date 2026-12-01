@@ -285,8 +285,8 @@ class SharedFile:
     extension: None  # Obsolete, kept for compatibility
     attributes: FileAttributes
 
-    def serialize(self) -> tuple[int, str, int, None, FileAttributes]:
-        return (self.code, self.path, self.size, self.extension, self.attributes)
+    def serialize(self) -> tuple[int, str, int, None, dict[FileAttribute, int]]:
+        return (self.code, self.path, self.size, self.extension, self.attributes.serialize())
 
 
 @dataclass(slots=True, eq=False)
