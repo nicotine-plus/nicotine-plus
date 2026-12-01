@@ -359,7 +359,7 @@ class ResponseThrottle:
             willing_to_respond, reason = False, "The nick's Ip is ignored"
 
         elif addr is not None and not addr.port:
-            willing_to_respond, reason = False, "Request likely from simple PHP based griefer bot"
+            willing_to_respond, reason = False, "Request likely from simple PHP-based griefer bot"
 
         elif [nick, request] == [last_nick, last_request]:
             if (current_time - last_time) < 12 * seconds_limit_min:
@@ -447,7 +447,7 @@ class PluginHandler:
             return
 
         to_enable = config.sections["plugins"]["enabled"]
-        log.add_debug("Enabled plugins: %s", ', '.join(to_enable))
+        log.add_debug("Enabled plugins: %s", ", ".join(to_enable))
 
         for plugin in to_enable:
             self.enable_plugin(plugin)
@@ -790,7 +790,6 @@ class PluginHandler:
                 try:
                     if module.__file__.startswith(plugin_path):
                         sys.modules.pop(name, None)
-                        del module
 
                 except AttributeError:
                     # Builtin module
@@ -813,7 +812,6 @@ class PluginHandler:
                     events.cancel_scheduled(event_id)
 
             del self.loaded_plugins[plugin_name]
-            del plugin
 
     def toggle_plugin(self, plugin_name: str) -> None:
 
@@ -1199,9 +1197,9 @@ class PluginHandler:
         self._trigger_event("user_resolve_notification", (user, ip_address, port, country_code))
 
     def server_connect_notification(self) -> None:
-        self._trigger_event("server_connect_notification", (),)
+        self._trigger_event("server_connect_notification", ())
 
-    def server_disconnect_notification(self, is_manual) -> None:
+    def server_disconnect_notification(self, is_manual: bool) -> None:
         self._trigger_event("server_disconnect_notification", (is_manual, ))
 
     def join_chatroom_notification(self, room) -> None:
@@ -1211,10 +1209,10 @@ class PluginHandler:
         self._trigger_event("leave_chatroom_notification", (room,))
 
     def user_join_chatroom_notification(self, room, user) -> None:
-        self._trigger_event("user_join_chatroom_notification", (room, user,))
+        self._trigger_event("user_join_chatroom_notification", (room, user))
 
     def user_leave_chatroom_notification(self, room, user) -> None:
-        self._trigger_event("user_leave_chatroom_notification", (room, user,))
+        self._trigger_event("user_leave_chatroom_notification", (room, user))
 
     def private_room_membership_granted_notification(self, room) -> None:
         self._trigger_event("private_room_membership_granted_notification", (room,))
@@ -1223,10 +1221,10 @@ class PluginHandler:
         self._trigger_event("private_room_membership_revoked_notification", (room,))
 
     def private_room_member_added_notification(self, room, user) -> None:
-        self._trigger_event("private_room_member_added_notification", (room, user,))
+        self._trigger_event("private_room_member_added_notification", (room, user))
 
     def private_room_member_removed_notification(self, room, user) -> None:
-        self._trigger_event("private_room_member_removed_notification", (room, user,))
+        self._trigger_event("private_room_member_removed_notification", (room, user))
 
     def private_room_operatorship_granted_notification(self, room) -> None:
         self._trigger_event("private_room_operatorship_granted_notification", (room,))
@@ -1235,10 +1233,10 @@ class PluginHandler:
         self._trigger_event("private_room_operatorship_revoked_notification", (room,))
 
     def private_room_operator_added_notification(self, room, user) -> None:
-        self._trigger_event("private_room_operator_added_notification", (room, user,))
+        self._trigger_event("private_room_operator_added_notification", (room, user))
 
     def private_room_operator_removed_notification(self, room, user) -> None:
-        self._trigger_event("private_room_operator_removed_notification", (room, user,))
+        self._trigger_event("private_room_operator_removed_notification", (room, user))
 
     def user_stats_notification(self, user, stats) -> None:
         self._trigger_event("user_stats_notification", (user, stats))
