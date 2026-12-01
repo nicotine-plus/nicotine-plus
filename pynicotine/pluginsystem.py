@@ -359,7 +359,7 @@ class ResponseThrottle:
             willing_to_respond, reason = False, "The nick's Ip is ignored"
 
         elif addr is not None and not addr.port:
-            willing_to_respond, reason = False, "Request likely from simple PHP based griefer bot"
+            willing_to_respond, reason = False, "Request likely from simple PHP-based griefer bot"
 
         elif [nick, request] == [last_nick, last_request]:
             if (current_time - last_time) < 12 * seconds_limit_min:

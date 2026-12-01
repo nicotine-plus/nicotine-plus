@@ -545,6 +545,7 @@ def _open_path(path: str | None, is_folder: bool = False, create_folder: bool = 
         path = os.path.abspath(path)
         path_encoded = encode_path(path)
         _path, separator, extension = path.rpartition(".")
+        extension = extension.lower()
         protocol_command = None
         protocol_handlers = config.sections["urls"]["protocols"]
         file_manager_command = config.sections["ui"]["filemanager"]
@@ -576,7 +577,8 @@ def _open_path(path: str | None, is_folder: bool = False, create_folder: bool = 
             else:
                 protocol = None
 
-            protocol_command = protocol_handlers.get(protocol)
+            if protocol is not None:
+                protocol_command = protocol_handlers.get(protocol)
 
         if not os.path.exists(path_encoded):
             if create_folder:
