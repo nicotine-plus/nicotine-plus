@@ -4110,7 +4110,7 @@ class DistribBranchLevel(DistribMessage):
     @classmethod
     def unpack(cls, parser: MessageParser) -> Self:
         msg = cls(
-            level=parser.unpack_uint32()
+            level=parser.unpack_int32()
         )
         return msg
 
