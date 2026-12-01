@@ -144,7 +144,9 @@ class UserInfo:
             return
 
         # Request user description, picture and queue information
-        core.send_message_to_network_thread(AddAllowedResponse(UserInfoResponse, username))
+        core.send_message_to_network_thread(
+            AddAllowedResponse(msg_class=UserInfoResponse, response_id=username)
+        )
         core.send_message_to_peer(username, UserInfoRequest())
 
     def remove_user(self, username: str) -> None:
@@ -153,7 +155,9 @@ class UserInfo:
             return
 
         self.users.remove(username)
-        core.send_message_to_network_thread(RemoveAllowedResponse(UserInfoResponse, username))
+        core.send_message_to_network_thread(
+            RemoveAllowedResponse(msg_class=UserInfoResponse, response_id=username)
+        )
         core.users.unwatch_user(username, context="userinfo")
         events.emit("user-info-remove-user", username)
 

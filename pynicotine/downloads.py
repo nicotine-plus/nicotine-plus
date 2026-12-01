@@ -843,7 +843,7 @@ class Downloads(Transfers):
         self._requested_folder_token = increment_token(self._requested_folder_token)
 
         core.send_message_to_network_thread(
-            AddAllowedResponse(FolderContentsResponse, username + folder_path)
+            AddAllowedResponse(msg_class=FolderContentsResponse, response_id=username + folder_path)
         )
         core.send_message_to_peer(username, FolderContentsRequest(
             token=self._requested_folder_token,
@@ -1044,7 +1044,7 @@ class Downloads(Transfers):
         folder_path = requested_folder.folder_path
 
         core.send_message_to_network_thread(
-            RemoveAllowedResponse(FolderContentsResponse, username + folder_path)
+            RemoveAllowedResponse(msg_class=FolderContentsResponse, response_id=username + folder_path)
         )
 
         if requested_folder.request_timer_id is None:
@@ -1076,7 +1076,7 @@ class Downloads(Transfers):
         folder_path = msg.folder_path
 
         core.send_message_to_network_thread(
-            RemoveAllowedResponse(FolderContentsResponse, username + folder_path)
+            RemoveAllowedResponse(msg_class=FolderContentsResponse, response_id=username + folder_path)
         )
 
         if username not in self._requested_folders:
