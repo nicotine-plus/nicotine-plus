@@ -10,6 +10,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from queue import Empty, SimpleQueue
 from threading import Thread
+from typing import Any, TypeAlias
 
 
 EVENT_NAMES = {
@@ -204,6 +205,9 @@ EVENT_NAMES = {
 }
 
 
+ThreadEvent: TypeAlias = tuple[str, tuple[Any, ...], dict[str, Any]]
+
+
 @dataclass(slots=True, eq=False)
 class SchedulerEvent:
     event_id: int
@@ -212,13 +216,6 @@ class SchedulerEvent:
     repeat: bool = False
     callback: Callable | None = None
     callback_args: tuple = field(default_factory=tuple)
-
-
-@dataclass(slots=True, eq=False)
-class ThreadEvent:
-    event_name: str
-    args: tuple
-    kwargs: dict
 
 
 class StopEventPropagation(Exception):
@@ -234,7 +231,7 @@ class Events:
     def __init__(self):
 
         self._callbacks = defaultdict(list)
-        self._thread_events = SimpleQueue()
+        self._thread_events: SimpleQueue[ThreadEvent] = SimpleQueue()
         self._pending_scheduler_events = SimpleQueue()
         self._scheduler_events = {}
         self._scheduler_event_id = 0
@@ -291,7 +288,7 @@ class Events:
                 core.pluginhandler.show_plugin_error(module_name, error)
 
     def emit_main_thread(self, event_name: str, *args, **kwargs) -> None:
-        self._thread_events.put_nowait(ThreadEvent(event_name=event_name, args=args, kwargs=kwargs))
+        self._thread_events.put_nowait((event_name, args, kwargs))
 
     def invoke_main_thread(self, callback: Callable, *args, **kwargs) -> None:
         self.emit_main_thread("thread-callback", callback, *args, **kwargs)
@@ -345,8 +342,8 @@ class Events:
         if not event_list:
             return self._is_active
 
-        for event in event_list:
-            self.emit(event.event_name, *event.args, **event.kwargs)
+        for event_name, args, kwargs in event_list:
+            self.emit(event_name, *args, **kwargs)
 
         return True
 
