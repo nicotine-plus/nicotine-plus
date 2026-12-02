@@ -961,7 +961,9 @@ class Downloads(Transfers):
 
         username = msg.username
 
-        if not any(username in users for users in (self.active_users, self.queued_users, self.failed_users)):
+        if (username not in self.active_users
+                and username not in self.queued_users
+                and username not in self.failed_users):
             # Ignore irrelevant user status updates
             return
 
