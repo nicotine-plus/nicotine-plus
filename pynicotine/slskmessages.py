@@ -3478,7 +3478,7 @@ class FileSearchResponse(PeerMessage):
             num_queued_uploads=-1
         )
 
-        if parser.allowed_ids and msg.token not in parser.allowed_ids:
+        if parser.allowed_ids is not None and msg.token not in parser.allowed_ids:
             msg.is_rejected = True
             return msg
 
@@ -3657,7 +3657,7 @@ class FolderContentsResponse(PeerMessage):
             folder_path=parser.unpack_string()
         )
 
-        if (parser.allowed_ids and parser.source is not None
+        if (parser.allowed_ids is not None and parser.source is not None
                 and parser.source + msg.folder_path not in parser.allowed_ids):
             msg.is_rejected = True
             return msg
