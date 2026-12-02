@@ -9,7 +9,6 @@ import os
 from concurrent.futures import Future, ProcessPoolExecutor, ThreadPoolExecutor
 from dataclasses import dataclass, field
 from enum import StrEnum
-from itertools import chain
 
 from pynicotine.config import config
 from pynicotine.core import core
@@ -572,11 +571,12 @@ class UserBrowse:
         num_files = 0
         shared_size = 0
 
-        for _folder_path, files in chain(msg.public_folders, msg.private_folders):
-            for file_data in files:
-                shared_size += file_data.size
+        for folders in (msg.public_folders, msg.private_folders):
+            for _folder_path, files in folders:
+                for file_data in files:
+                    shared_size += file_data.size
 
-            num_files += len(files)
+                num_files += len(files)
 
         if browsed_user is not None:
             browsed_user.public_folders.update(msg.public_folders)

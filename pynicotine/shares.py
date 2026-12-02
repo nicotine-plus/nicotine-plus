@@ -19,7 +19,6 @@ from collections import defaultdict
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from enum import StrEnum
-from itertools import chain
 from mmap import ACCESS_READ, mmap
 from multiprocessing.connection import Connection
 from multiprocessing.process import BaseProcess
@@ -455,11 +454,11 @@ class Scanner:
             self.share_dbs, self.share_db_paths, destinations={"public_files", "buddy_files", "trusted_files"}
         )
 
-        file_path_index = tuple(chain(
-            self.share_dbs["public_files"],
-            self.share_dbs["buddy_files"],
-            self.share_dbs["trusted_files"]
-        ))
+        file_path_index = (
+            *self.share_dbs["public_files"],
+            *self.share_dbs["buddy_files"],
+            *self.share_dbs["trusted_files"]
+        )
         self.writer.send(file_path_index)
 
         Shares.close_shares(self.share_dbs)

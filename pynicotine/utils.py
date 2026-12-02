@@ -759,14 +759,15 @@ def debug(*args: object) -> None:
 def strace(function: Callable[P, T]) -> Callable[P, T]:
     """Decorator for debugging."""
 
-    from itertools import chain
     from pynicotine.logfacility import log
 
     def newfunc(*args: P.args, **kwargs: P.kwargs) -> T:
         name = function.__name__
-        log.add(f"{name}({', '.join(repr(x) for x in chain(args, list(kwargs.values())))})")
+        arguments = ', '.join(repr(x) for x in (*args, *kwargs.values()))
+
+        log.add(f"{name}({arguments})")
         retvalue = function(*args, **kwargs)
-        log.add(f"{name}({', '.join(repr(x) for x in chain(args, list(kwargs.values())))}): {retvalue!r}")
+        log.add(f"{name}({arguments}): {retvalue!r}")
         return retvalue
 
     return newfunc
