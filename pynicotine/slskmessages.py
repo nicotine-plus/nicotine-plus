@@ -425,6 +425,8 @@ class SlskMessage:
     EVENT_NAME: ClassVar[str | None] = None
     LOGGED: ClassVar[bool] = True
 
+    propagate: bool = field(init=False, default=True)
+
     def __repr__(self) -> str:
         attrs = {x.name: getattr(self, x.name) for x in fields(self) if x.repr}
         return f"<{self.TYPE} - {type(self).__name__}> {attrs}"
@@ -3427,7 +3429,6 @@ class FileSearchResponse(PeerMessage):
     upload_speed: int
     num_queued_uploads: int
     unknown: int | None = None
-    is_rejected: bool = False
     public_files: list[SharedFile] = field(default_factory=list[SharedFile], repr=False)
     private_files: list[SharedFile] = field(default_factory=list[SharedFile], repr=False)
 
@@ -3479,7 +3480,7 @@ class FileSearchResponse(PeerMessage):
         )
 
         if parser.allowed_ids is not None and msg.token not in parser.allowed_ids:
-            msg.is_rejected = True
+            msg.propagate = False
             return msg
 
         # Optimization: only decompress the rest of the message when needed
@@ -3609,7 +3610,6 @@ class FolderContentsResponse(PeerMessage):
 
     token: int
     folder_path: str
-    is_rejected: bool = False
     folders: list[tuple[str, list[SharedFile]]] = field(
         default_factory=list[tuple[str, list[SharedFile]]], repr=False
     )
@@ -3659,7 +3659,7 @@ class FolderContentsResponse(PeerMessage):
 
         if (parser.allowed_ids is not None and parser.source is not None
                 and parser.source + msg.folder_path not in parser.allowed_ids):
-            msg.is_rejected = True
+            msg.propagate = False
             return msg
 
         # Optimization: only decompress the rest of the message when needed

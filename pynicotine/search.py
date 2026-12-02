@@ -652,10 +652,6 @@ class Search:
     def _file_search_response(self, msg: FileSearchResponse) -> None:
         """Peer code 9."""
 
-        if msg.is_rejected:
-            # Response was rejected
-            raise StopEventPropagation()
-
         search = self.searches.get(msg.token)
         username = msg.username
 

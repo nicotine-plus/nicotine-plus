@@ -780,7 +780,7 @@ class NetworkThread(Thread):
 
         log.add_msg_contents(msg)
 
-        if msg.EVENT_NAME is not None:
+        if msg.EVENT_NAME is not None and msg.propagate:
             events.emit_main_thread(msg.EVENT_NAME, msg)
 
     def _modify_connection_events(
