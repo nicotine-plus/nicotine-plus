@@ -410,7 +410,7 @@ class NetworkThread(Thread):
         self._pending_peer_conns = {}
         self._pending_init_msgs = defaultdict(list)
         self._indirect_token_init_msgs = {}
-        self._username_init_msgs = {}
+        self._username_init_msgs: dict[tuple[ConnectionType, str], PeerInit] = {}
         self._user_addresses = {}
         self._allowed_message_responses = defaultdict(set)
         self._should_process_queue = False
@@ -620,7 +620,7 @@ class NetworkThread(Thread):
             msgs=init.outgoing_msgs[:], is_offline=False
         )
         init.outgoing_msgs.clear()
-        self._username_init_msgs.pop(username + conn_type, None)
+        self._username_init_msgs.pop((conn_type, username), None)
 
     def _check_indirect_request_timeouts(self, current_time=None, expire_all: bool = False) -> None:
 
@@ -693,7 +693,7 @@ class NetworkThread(Thread):
             # File transfer connections are not unique or reused later
             return True
 
-        init_key = init.target_username + conn_type
+        init_key = (conn_type, init.target_username)
 
         if init_key not in self._username_init_msgs:
             self._username_init_msgs[init_key] = init
@@ -812,7 +812,7 @@ class NetworkThread(Thread):
 
         init = None
         conn_type = msg.TYPE
-        init_key = username + conn_type
+        init_key = (conn_type, username)
 
         # Check if there's already a connection for the specified username
         if init_key in self._username_init_msgs:
@@ -965,12 +965,12 @@ class NetworkThread(Thread):
         if username == self._login_username:
             return
 
-        prev_init = self._username_init_msgs.pop(username + conn_type, None)
+        prev_init = self._username_init_msgs.pop((conn_type, username), None)
 
         if prev_init is None or prev_init.sock is None:
             return
 
-        log.add_conn("Discarding existing connection of type %s to user %s", (init.conn_type, username))
+        log.add_conn("Discarding existing connection of type %s to user %s", (conn_type, username))
 
         init.outgoing_msgs = prev_init.outgoing_msgs
         prev_init.outgoing_msgs = []
@@ -1080,7 +1080,7 @@ class NetworkThread(Thread):
 
             self._calc_upload_limit_function()
 
-        init_key = username + conn_type
+        init_key = (conn_type, username)
 
         if init_key not in self._username_init_msgs:
             return
