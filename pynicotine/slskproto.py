@@ -858,7 +858,7 @@ class NetworkThread(Thread):
             if user_address is not None:
                 addr = user_address.addr
 
-                if not addr.port:
+                if addr.port == 0:
                     # Port 0 likely means the server hasn't received the user's port yet.
                     # Ask the server for a new address.
                     addr = None
@@ -1470,7 +1470,7 @@ class NetworkThread(Thread):
             ip_address, port = addr
             user_offline = (ip_address == "0.0.0.0")
 
-            if not port:
+            if port == 0:
                 log.add_conn("Server reported port 0 for user %s", username)
 
             for init in pending_init_msgs:
@@ -1485,7 +1485,7 @@ class NetworkThread(Thread):
 
             # We already store a local IP address for our username
             if username != self._login_username and username in self._user_addresses:
-                if user_offline or not port:
+                if user_offline or port == 0:
                     self._user_addresses[username] = None
                 else:
                     self._user_addresses[username] = UserAddress(addr)
@@ -2150,7 +2150,7 @@ class NetworkThread(Thread):
 
         return idx
 
-    def _write_download_file(self, file_download: DownloadFile, data: bytes) -> None:
+    def _write_download_file(self, file_download: DownloadFile, data: bytes | memoryview) -> None:
 
         if not data:
             return

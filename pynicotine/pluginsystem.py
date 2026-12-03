@@ -358,7 +358,7 @@ class ResponseThrottle:
         elif self.core.network_filter.is_user_ip_ignored(nick):
             willing_to_respond, reason = False, "The nick's Ip is ignored"
 
-        elif addr is not None and not addr.port:
+        elif addr is not None and addr.port == 0:
             willing_to_respond, reason = False, "Request likely from simple PHP-based griefer bot"
 
         elif [nick, request] == [last_nick, last_request]:

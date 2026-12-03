@@ -854,7 +854,7 @@ class Downloads(Transfers):
 
     def enqueue_download(
         self, username: str, virtual_path: str, folder_path=None, size: int = 0,
-        file_attributes=None, bypass_filter=False, paused=False
+        file_attributes=None, bypass_filter: bool = False, paused: bool = False
     ) -> None:
 
         transfer = self.transfers.get(username + virtual_path)

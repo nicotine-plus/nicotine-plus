@@ -432,7 +432,7 @@ def execute_command(command: str, replacement: str | None = None, background: bo
         if returnoutput:
             from pynicotine.logfacility import log
             log.add("Yikes, I was asked to return output but I'm also asked to launch "
-                    "the process in the background. returnoutput gets precedent.")
+                    "the process in the background. returnoutput takes precedence.")
         else:
             background = True
 
