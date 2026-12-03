@@ -307,10 +307,7 @@ class Scanner:
                     self.create_file_path_index()
 
                     # Attempt to load remaining dbs
-                    Shares.load_shares(
-                        self.share_dbs, self.share_db_paths, destinations={"words", "lowercase_paths"}
-                    )
-                    Shares.close_shares(self.share_dbs)
+                    Shares.load_shares(self.share_dbs, self.share_db_paths, destinations={"words", "lowercase_paths"})
 
                 except DatabaseVersionError:
                     # Database version mismatch, rebuild
@@ -319,6 +316,9 @@ class Scanner:
                 except Exception:
                     # Failed to load shares, rescan
                     self.rescan = True
+
+                finally:
+                    Shares.close_shares(self.share_dbs)
 
                 self.writer.send(ScannerState.INITIALIZED)
 
