@@ -543,8 +543,9 @@ def _open_path(path: str | None, is_folder: bool = False, create_folder: bool = 
         from pynicotine.config import config
 
         path = os.path.abspath(path)
+        basename = os.path.basename(path)
         path_encoded = encode_path(path)
-        _path, separator, extension = path.rpartition(".")
+        _basename_no_extension, separator, extension = basename.rpartition(".")
         extension = extension.lower()
         protocol_command = None
         protocol_handlers = config.sections["urls"]["protocols"]
