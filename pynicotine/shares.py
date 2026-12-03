@@ -1315,11 +1315,12 @@ class Shares:
             elif isinstance(item, SharedFileListResponse):
                 self.compressed_shares[item.permission_level] = item
 
-            elif item == ScannerState.INITIALIZED:
-                self.initialized = True
+            match item:
+                case ScannerState.INITIALIZED:
+                    self.initialized = True
 
-            elif item == ScannerState.SUCCESS:
-                successful = True
+                case ScannerState.SUCCESS:
+                    successful = True
 
             current_time = time.monotonic()
 

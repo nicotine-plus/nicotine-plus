@@ -271,17 +271,18 @@ class Search:
 
         self.add_allowed_token(token)
 
-        if search.mode in {SearchMode.GLOBAL, SearchMode.WISHLIST}:
-            self._send_global_search_request(search)
+        match search.mode:
+            case SearchMode.GLOBAL | SearchMode.WISHLIST:
+                self._send_global_search_request(search)
 
-        elif search.mode == SearchMode.ROOMS:
-            self._send_rooms_search_request(search)
+            case SearchMode.ROOMS:
+                self._send_rooms_search_request(search)
 
-        elif search.mode == SearchMode.BUDDIES:
-            self._send_buddies_search_request(search)
+            case SearchMode.BUDDIES:
+                self._send_buddies_search_request(search)
 
-        elif search.mode == SearchMode.USER:
-            self._send_peer_search_request(search)
+            case SearchMode.USER:
+                self._send_peer_search_request(search)
 
     def remove_search(self, token: int) -> None:
 
@@ -489,41 +490,42 @@ class Search:
 
         search_term = search_term.strip()
 
-        if mode == SearchMode.GLOBAL:
-            feedback = core.pluginhandler.outgoing_global_search_event(search_term)
+        match mode:
+            case SearchMode.GLOBAL:
+                feedback = core.pluginhandler.outgoing_global_search_event(search_term)
 
-            if feedback is not None:
-                search_term = feedback[0]
+                if feedback is not None:
+                    search_term = feedback[0]
 
-        elif mode == SearchMode.ROOMS:
-            if not room:
-                room = next(iter(config.defaults["server"]["autojoin"]), None)
+            case SearchMode.ROOMS:
+                if not room:
+                    room = next(iter(config.defaults["server"]["autojoin"]), None)
 
-            feedback = core.pluginhandler.outgoing_room_search_event(room, search_term)
+                feedback = core.pluginhandler.outgoing_room_search_event(room, search_term)
 
-            if feedback is not None:
-                room, search_term = feedback
+                if feedback is not None:
+                    room, search_term = feedback
 
-        elif mode == SearchMode.BUDDIES:
-            feedback = core.pluginhandler.outgoing_buddy_search_event(search_term)
+            case SearchMode.BUDDIES:
+                feedback = core.pluginhandler.outgoing_buddy_search_event(search_term)
 
-            if feedback is not None:
-                search_term = feedback[0]
+                if feedback is not None:
+                    search_term = feedback[0]
 
-        elif mode == SearchMode.USER:
-            if not users:
-                users = [core.users.login_username or config.sections["server"]["login"]]
+            case SearchMode.USER:
+                if not users:
+                    users = [core.users.login_username or config.sections["server"]["login"]]
 
-            feedback = core.pluginhandler.outgoing_user_search_event(users, search_term)
+                feedback = core.pluginhandler.outgoing_user_search_event(users, search_term)
 
-            if feedback is not None:
-                users, search_term = feedback
+                if feedback is not None:
+                    users, search_term = feedback
 
-        elif mode == SearchMode.WISHLIST:
-            feedback = core.pluginhandler.outgoing_wishlist_search_event(search_term)
+            case SearchMode.WISHLIST:
+                feedback = core.pluginhandler.outgoing_wishlist_search_event(search_term)
 
-            if feedback is not None:
-                search_term = feedback[0]
+                if feedback is not None:
+                    search_term = feedback[0]
 
         return search_term, room, users
 

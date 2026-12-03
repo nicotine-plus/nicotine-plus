@@ -11,7 +11,7 @@ from enum import StrEnum
 from socket import inet_aton
 from struct import Struct
 from sys import intern
-from typing import ClassVar, Literal
+from typing import ClassVar
 
 from pynicotine.config import config
 from pynicotine.core import core
@@ -290,8 +290,8 @@ class NetworkFilter:
 
         self._banned_users: set[str] = set()
         self._ignored_users: set[str] = set()
-        self._ip_ban_requested: dict[str, Literal["add", "remove"]] = {}
-        self._ip_ignore_requested: dict[str, Literal["add", "remove"]] = {}
+        self._ip_ban_requested: dict[str, RequestAction] = {}
+        self._ip_ignore_requested: dict[str, RequestAction] = {}
         self._ip_range_values = ()
         self._ip_range_countries = ()
         self._loaded_ip_country_data = False
@@ -351,7 +351,7 @@ class NetworkFilter:
 
     # IP Filter List Management #
 
-    def _request_ip(self, username: str, action: RequestAction, request_list) -> None:
+    def _request_ip(self, username: str, action: RequestAction, request_list: dict[str, RequestAction]) -> None:
         """Ask for the IP address of an unknown user.
 
         Once a GetPeerAddress response arrives, either
@@ -423,16 +423,17 @@ class NetworkFilter:
 
         ip_addresses: set[str] = set()
 
-        if request_action == RequestAction.ADD:
-            # Get current IP for user, if known
-            online_address = core.users.addresses.get(username)
+        match request_action:
+            case RequestAction.ADD:
+                # Get current IP for user, if known
+                online_address = core.users.addresses.get(username)
 
-            if online_address:
-                ip_addresses.add(online_address.ip)
+                if online_address:
+                    ip_addresses.add(online_address.ip)
 
-        elif request_action == RequestAction.REMOVE:
-            # Remove all known IP addresses for user
-            ip_addresses = self._get_previous_user_ip_addresses(username, ip_list)
+            case RequestAction.REMOVE:
+                # Remove all known IP addresses for user
+                ip_addresses = self._get_previous_user_ip_addresses(username, ip_list)
 
         if ip_addresses:
             return ip_addresses
@@ -677,11 +678,15 @@ class NetworkFilter:
 
         request = self._ip_ignore_requested.pop(username, None)
 
-        if request == RequestAction.ADD:
-            self.ignore_user_ip(username, ip_address)
+        if request is None:
+            return
 
-        elif request == RequestAction.REMOVE:
-            self.unignore_user_ip(username, ip_address)
+        match request:
+            case RequestAction.ADD:
+                self.ignore_user_ip(username, ip_address)
+
+            case RequestAction.REMOVE:
+                self.unignore_user_ip(username, ip_address)
 
     def is_user_ignored(self, username: str) -> bool:
         return username in self._ignored_users
