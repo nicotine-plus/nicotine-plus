@@ -3160,7 +3160,7 @@ class UrlHandlersPage:
 
     def on_add_handler_response(self, dialog, _response_id, _data):
 
-        protocol = dialog.get_entry_value().strip()
+        protocol = dialog.get_entry_value().strip().lower()
         command = dialog.get_second_entry_value().strip()
 
         if not protocol or not command:

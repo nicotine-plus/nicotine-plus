@@ -545,6 +545,7 @@ def _open_path(path: str | None, is_folder: bool = False, create_folder: bool = 
         path = os.path.abspath(path)
         path_encoded = encode_path(path)
         _path, separator, extension = path.rpartition(".")
+        extension = extension.lower()
         protocol_command = None
         protocol_handlers = config.sections["urls"]["protocols"]
         file_manager_command = config.sections["ui"]["filemanager"]
@@ -630,7 +631,7 @@ def open_uri(uri: str) -> bool:
             uri = "http://" + uri
 
         # Situation 1, user defined a way of handling the protocol
-        protocol = uri[:uri.find(":")]
+        protocol = uri[:uri.find(":")].lower()
 
         if not protocol.startswith(".") and protocol not in {"audio", "image", "video", "document", "text", "archive"}:
             protocol_handlers = config.sections["urls"]["protocols"]
