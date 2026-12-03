@@ -2891,11 +2891,11 @@ class SearchesPage:
             self.filter_exclude_entry,
             self.filter_file_size_entry,
             self.filter_file_type_entry,
-            self.filter_free_slot_toggle,
             self.filter_help_button,
             self.filter_include_entry,
             self.filter_length_entry,
             self.filter_public_files_toggle,
+            self.filter_slot_available_toggle,
             self.max_displayed_results_spinner,
             self.max_sent_results_spinner,
             self.min_search_term_length_spinner,
@@ -2965,7 +2965,7 @@ class SearchesPage:
                 self.filter_bitrate_entry.set_text(str(searches["defilter"][3]))
 
             if num_filters > 4:
-                self.filter_free_slot_toggle.set_active(searches["defilter"][4])
+                self.filter_slot_available_toggle.set_active(searches["defilter"][4])
 
             if num_filters > 5:
                 self.filter_country_entry.set_text(str(searches["defilter"][5]))
@@ -2993,7 +2993,7 @@ class SearchesPage:
                     self.filter_exclude_entry.get_text().strip(),
                     self.filter_file_size_entry.get_text().strip(),
                     self.filter_bitrate_entry.get_text().strip(),
-                    self.filter_free_slot_toggle.get_active(),
+                    self.filter_slot_available_toggle.get_active(),
                     self.filter_country_entry.get_text().strip(),
                     self.filter_file_type_entry.get_text().strip(),
                     self.filter_length_entry.get_text().strip(),
