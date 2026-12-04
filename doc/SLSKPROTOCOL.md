@@ -5,7 +5,7 @@
 
 # Soulseek Protocol Documentation
 
-[Last updated on November 25, 2026](https://github.com/nicotine-plus/nicotine-plus/commits/master/doc/SLSKPROTOCOL.md)
+[Last updated on November 30, 2026](https://github.com/nicotine-plus/nicotine-plus/commits/master/doc/SLSKPROTOCOL.md)
 
 Since the official Soulseek client and server is proprietary software, this
 documentation has been compiled thanks to years of reverse engineering efforts.
@@ -2971,6 +2971,22 @@ well, but Nicotine+ >= 3.0.3, Museek+ and the official clients use the
 slskd and Seeker still use this method for downloading, so we need to ensure we
 still understand such requests.
 
+If the peer reports a different file size than we originally requested, then
+any partial data that we already downloaded before shall need to be erased in
+order to avoid file corruption. Any discrepancy causes the transfer to either
+fail before it finishes or tailing file data will be lost and its middle may be
+disjointed.
+
+Note that old SoulseekQt clients may report a size of 0 for files larger than
+2 GB, so in that case we have to rely on the cached file size we received when
+we initially added the download. Also note that SoulseekQt and NS clients do
+not automatically react to differing file sizes in the way that Nicotine+ does.
+Carrying a misaligned offset makes failures more likely to transpire later on.
+
+The file size should accurately reflect data currently present on the disk,
+rather than any old value remembered from a prior request or taken from a
+cached listing.
+
 ### Data Order
 
   - Send
@@ -3107,10 +3123,15 @@ The peer replies with the upload queue placement of the requested file.
 
 ### UploadFailed
 
-This message is sent whenever a file connection of an active upload closes.
-Soulseek NS clients can also send this message when a file cannot be read.
-The recipient either re-queues the upload (download on their end), or ignores
-the message if the transfer finished.
+This message is sent whenever a file connection of an active upload closes
+abruptly before the transfer has finished, whether due to cancellation, a
+problem while reading file data or any other kind of discrepancy.
+
+The recipient may re-queue the upload (download on their end) to try again
+in the hope that any discrepancies can be figured out later, or they should
+ignore the message if the transfer was cancelled by them intentionally. The
+sender can also provide an [UploadDenied](#peer-code-50) message to reject
+further attempts if a particular reason exists such as a persistent error.
 
 ### Data Order
 
@@ -3127,8 +3148,8 @@ the message if the transfer finished.
 ### UploadDenied
 
 This message is sent to reject [QueueUpload](#peer-code-43) attempts and
-previously queued files. The reason for rejection will appear in the transfer
-list of the recipient.
+previously queued files. The reason for rejection should appear in the
+downloads list of the recipient and they shall abort.
 
 ### Data Order
 
@@ -3203,7 +3224,7 @@ messages codes associated with them.
 
 We send this to a peer via a 'F' connection to tell them that we want to start
 uploading a file. The token is the same as the one previously included in the
-[TransferRequest](#peer-code-40) peer message.
+[TransferRequest](#peer-code-40) message.
 
 ### Data Order
 
@@ -3221,7 +3242,7 @@ We send this to the uploading peer at the beginning of a 'F' connection, to
 tell them how many bytes of the file we've previously downloaded. If nothing
 was downloaded, the offset is 0.
 
-Note that the offset is intended for resuming previous file downloads, not
+The offset is intended for resuming previous file downloads rather than
 downloading specific chunks of a file. Attempting to retrofit such
 functionality is a bad idea for several reasons:
 
@@ -3231,9 +3252,14 @@ functionality is a bad idea for several reasons:
 3. Aborting an incomplete file transfer makes it appear as failed on the
    uploader's end, resulting in confusion.
 
-Note that Soulseek NS fails to read the size of an incomplete download if more
-than 2 GB of the file has been downloaded, and the download is resumed. In
-consequence, the client sends an invalid file offset of -1.
+Note that Soulseek NS fails to read the size of an incomplete download if
+more than 2 GB of the file has been downloaded, and the download is
+resumed. In consequence, the client sends an invalid file offset of -1.
+
+This message shall only be sent once per each file transmission, and any
+received after the first must be ignored. The downloading peer should
+instead re-queue failed transfers in the normal way, and may need to start
+again from the beginning at offset 0 if another attempt is necessary.
 
 ### Data Order
 
