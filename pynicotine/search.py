@@ -12,7 +12,7 @@ import json
 import os
 import time
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, fields
 from enum import StrEnum
 from itertools import islice
 from operator import itemgetter
@@ -79,20 +79,28 @@ class SearchRequest:
 @dataclass(slots=True, eq=False, kw_only=True)
 class WishSearchRequest(SearchRequest):
     auto_search: bool
-    filter_mode: ResultFilterMode
+    filter_mode: ResultFilterMode | str
     time_added: int
-    custom_filters: list[str | bool] = field(default_factory=list)
+    custom_filters: ResultFilters | None = None
     ignored_users: set[str] = field(default_factory=set)
     is_ignored: bool = True
     mode: SearchMode = field(init=False, default=SearchMode.WISHLIST)
 
     @property
-    def num_active_filters(self) -> int:
+    def active_filters(self) -> ResultFilters | None:
 
-        return (
-            sum(1 for custom_filter in self.custom_filters if custom_filter)
-            if self.filter_mode == ResultFilterMode.CUSTOM else 0
-        )
+        if self.filter_mode == ResultFilterMode.CUSTOM and self.custom_filters is not None:
+            return self.custom_filters
+
+        return None
+
+    @property
+    def num_enabled_filters(self) -> int:
+
+        if self.filter_mode == ResultFilterMode.CUSTOM and self.custom_filters is not None:
+            return self.custom_filters.num_enabled
+
+        return 0
 
     def serialize(self):
 
@@ -101,9 +109,43 @@ class WishSearchRequest(SearchRequest):
             "auto_search": self.auto_search,
             "filter_mode": self.filter_mode,
             "time_added": self.time_added,
-            "custom_filters": self.custom_filters,
+            "custom_filters": (
+                self.custom_filters.serialize()
+                if self.custom_filters is not None else []
+            ),
             "ignored_users": sorted(self.ignored_users)
         }
+
+
+@dataclass(slots=True)
+class ResultFilters:
+    filter_in: str = ""
+    filter_out: str = ""
+    size: str = ""
+    bitrate: str = ""
+    slot_available: bool = False
+    country: str = ""
+    file_type: str = ""
+    length: str = ""
+    is_public: bool = False
+
+    @property
+    def num_enabled(self) -> int:
+        return sum(bool(getattr(self, x.name)) for x in fields(self))
+
+    def serialize(self) -> list[str | bool]:
+
+        return [
+            self.filter_in,
+            self.filter_out,
+            self.size,
+            self.bitrate,
+            self.slot_available,
+            self.country,
+            self.file_type,
+            self.length,
+            self.is_public
+        ]
 
 
 class Search:
@@ -189,6 +231,68 @@ class Search:
         with open(wishlist_file, encoding="utf-8") as handle:
             return json.load(handle)
 
+    def _load_wishlist_filters(self, loaded_filters: list[str, bool]) -> ResultFilters | None:
+
+        if not loaded_filters:
+            return None
+
+        custom_filters = ResultFilters()
+        num_filters = len(loaded_filters)
+        filter_in = loaded_filters[0]
+
+        if isinstance(filter_in, str):
+            custom_filters.filter_in = filter_in
+
+        if num_filters >= 2:
+            filter_out = loaded_filters[1]
+
+            if isinstance(filter_out, str):
+                custom_filters.filter_out = filter_out
+
+        if num_filters >= 3:
+            size = loaded_filters[2]
+
+            if isinstance(size, str):
+                custom_filters.size = size
+
+        if num_filters >= 4:
+            bitrate = loaded_filters[3]
+
+            if isinstance(bitrate, str):
+                custom_filters.bitrate = bitrate
+
+        if num_filters >= 5:
+            slot_available = loaded_filters[4]
+
+            if isinstance(slot_available, bool):
+                custom_filters.slot_available = slot_available
+
+        if num_filters >= 6:
+            country = loaded_filters[5]
+
+            if isinstance(country, str):
+                custom_filters.country = country
+
+        if num_filters >= 7:
+            file_type = loaded_filters[6]
+
+            if isinstance(file_type, str):
+                custom_filters.file_type = file_type
+
+        if num_filters >= 8:
+            length = loaded_filters[7]
+
+            if isinstance(length, str):
+                custom_filters.length = length
+
+        if num_filters >= 9:
+            is_public = loaded_filters[8]
+
+            if isinstance(is_public, str):
+                custom_filters.is_public = is_public
+
+        return custom_filters
+
     def _load_wishlist(self) -> None:
 
         items = load_file(self.wishlist_file_path, self._load_wishlist_file)
@@ -200,16 +304,41 @@ class Search:
             if not term:
                 continue
 
-            auto_search = item.get("auto_search", True)
-            filter_mode = item.get("filter_mode", ResultFilterMode.NONE)
-            time_added = int(item.get("time_added", current_time))
-            custom_filters = list(item.get("custom_filters", []))
-            ignored_users = set(item.get("ignored_users", []))
-            self._token = increment_token(self._token)
+            auto_search = item.get("auto_search")
 
+            if not isinstance(auto_search, bool):
+                auto_search = True
+
+            filter_mode = item.get("filter_mode")
+
+            if not isinstance(filter_mode, str):
+                filter_mode = ResultFilterMode.NONE
+
+            time_added = item.get("time_added")
+
+            if not isinstance(time_added, int):
+                time_added = current_time
+
+            loaded_filters = item.get("custom_filters")
+            custom_filters = None
+
+            if isinstance(loaded_filters, list):
+                custom_filters = self._load_wishlist_filters(loaded_filters)
+
+            ignored_users = item.get("ignored_users")
+
+            if not isinstance(ignored_users, list):
+                ignored_users = []
+
+            self._token = increment_token(self._token)
             self._add_wish_search(
-                self._token, term, auto_search=auto_search, filter_mode=filter_mode,
-                time_added=time_added, custom_filters=custom_filters, ignored_users=ignored_users)
+                self._token, term,
+                auto_search=auto_search,
+                filter_mode=filter_mode,
+                time_added=time_added,
+                custom_filters=custom_filters,
+                ignored_users=set(ignored_users)
+            )
 
         for term in reversed(config.sections["server"]["autosearch"]):
             if not isinstance(term, str) or term in self.wishlist:
@@ -311,48 +440,117 @@ class Search:
         if not wish:
             return
 
-        if wish not in self.wishlist:
+        search = self.wishlist.get(wish)
+
+        if search is None:
             # Get a new search token
             self._token = increment_token(self._token)
-            self._add_wish_search(self._token, wish, auto_search=auto_search)
+            search = self._add_wish_search(self._token, wish, auto_search=auto_search)
 
-        events.emit("add-wish", wish)
+        events.emit("add-wish", wish, search)
 
-    def update_wish_filters(self, wish, filter_in="", filter_out="", size="", bitrate="", has_free_slot: bool = False,
-                            country="", file_type="", length="", is_public: bool = False) -> None:
+    def rename_wish(self, current_wish, new_wish) -> None:
+
+        search = self.wishlist.pop(current_wish, None)
+
+        if search is None:
+            return
+
+        self.wishlist[new_wish] = search
+        search.term = new_wish
+        (
+            search.term_sanitized,
+            search.term_transmitted,
+            search.included_words,
+            search.excluded_words
+        ) = self._sanitize_search_term(new_wish)
+
+        events.emit("rename-wish", current_wish, new_wish, search)
+
+    def set_auto_search_enabled(self, wish, enabled):
 
         search = self.wishlist.get(wish)
 
         if search is None:
             return
 
-        search.custom_filters.clear()
+        search.auto_search = enabled
 
-        search.custom_filters.append(filter_in)
-        search.custom_filters.append(filter_out)
-        search.custom_filters.append(size)
-        search.custom_filters.append(bitrate)
-        search.custom_filters.append(has_free_slot)
-        search.custom_filters.append(country)
-        search.custom_filters.append(file_type)
-        search.custom_filters.append(length)
-        search.custom_filters.append(is_public)
+    def set_custom_filters(
+        self, wish, filter_in="", filter_out="", size="", bitrate="", slot_available: bool = False, country="",
+        file_type="", length="", is_public: bool = False
+    ) -> None:
 
+        search = self.wishlist.get(wish)
+
+        if search is None:
+            return
+
+        search.custom_filters = ResultFilters(
+            filter_in=filter_in,
+            filter_out=filter_out,
+            size=size,
+            bitrate=bitrate,
+            slot_available=slot_available,
+            country=country,
+            file_type=file_type,
+            length=length,
+            is_public=is_public
+        )
         search.filter_mode = ResultFilterMode.CUSTOM
 
-        events.emit("update-wish-filters", wish)
+        events.emit("update-wish-filters", wish, search)
 
-    def clear_wish_filters(self, wish) -> None:
+    def set_custom_filters_enabled(self, wish, enabled) -> int:
+
+        num_enabled_filters = 0
+        search = self.wishlist.get(wish)
+
+        if search is None:
+            return num_enabled_filters
+
+        if enabled:
+            if search.filter_mode == ResultFilterMode.CUSTOM:
+                return num_enabled_filters
+
+            search.filter_mode = ResultFilterMode.CUSTOM
+
+            if search.custom_filters is None:
+                search.custom_filters = ResultFilters()
+        else:
+            if search.filter_mode == ResultFilterMode.NONE:
+                return num_enabled_filters
+
+            search.filter_mode = ResultFilterMode.NONE
+
+            if search.custom_filters == ResultFilters():
+                search.custom_filters = None
+
+        num_enabled_filters = search.num_enabled_filters
+
+        events.emit("update-wish-filters", wish, search)
+        return num_enabled_filters
+
+    def clear_custom_filters(self, wish) -> None:
 
         search = self.wishlist.get(wish)
 
         if search is None:
             return
 
-        search.custom_filters.clear()
+        search.custom_filters = None
         search.filter_mode = ResultFilterMode.NONE
 
-        events.emit("clear-wish-filters", wish)
+        events.emit("clear-wish-filters", wish, search)
+
+    def clear_ignored_users(self, wish) -> None:
+
+        search = self.wishlist.get(wish)
+
+        if search is None:
+            return
+
+        search.ignored_users.clear()
 
     def remove_wish(self, wish) -> None:
 
@@ -389,7 +587,7 @@ class Search:
 
     def _add_wish_search(
         self, token: int, search_term: str, auto_search: bool = True,
-        filter_mode: ResultFilterMode = ResultFilterMode.NONE, time_added=None,
+        filter_mode: ResultFilterMode | str = ResultFilterMode.NONE, time_added=None,
         custom_filters=None, ignored_users=None
     ) -> WishSearchRequest:
 
@@ -405,7 +603,7 @@ class Search:
             auto_search=auto_search,
             filter_mode=filter_mode,
             time_added=time_added or int(time.time()),
-            custom_filters=custom_filters or [],
+            custom_filters=custom_filters,
             ignored_users=ignored_users or set()
         )
 
@@ -658,7 +856,7 @@ class Search:
         if search is None:
             raise StopEventPropagation()
 
-        if isinstance(search, WishSearchRequest) and (search.is_ignored or username in search.ignored_users):
+        if isinstance(search, WishSearchRequest) and username in search.ignored_users:
             raise StopEventPropagation()
 
         if core.network_filter.is_user_ignored(username):

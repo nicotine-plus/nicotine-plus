@@ -136,6 +136,7 @@ EVENT_NAMES = {
     "file-search-response",
     "remove-search",
     "remove-wish",
+    "rename-wish",
     "search-failed",
     "set-wishlist-interval",
     "show-search",
