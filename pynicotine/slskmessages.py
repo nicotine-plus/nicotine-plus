@@ -425,7 +425,7 @@ class SlskMessage:
     EVENT_NAME: ClassVar[str | None] = None
     LOGGED: ClassVar[bool] = True
 
-    propagate: bool = field(init=False, default=True)
+    propagate: bool = field(init=False, default=True, repr=False)
 
     def __repr__(self) -> str:
         attrs = {x.name: getattr(self, x.name) for x in fields(self) if x.repr}
