@@ -89,6 +89,7 @@ class Application:
         self.previous_file_download_folder = None
 
         self._pending_files = []
+        self._darwin_url_handler = None
         self._inhibit_logout_cookie = None
 
         # Show errors in the GUI from here on
@@ -294,6 +295,123 @@ class Application:
 
         # Disable Alt+1-9 accelerators for numpad keys to avoid conflict with Alt codes
         self._set_accels_for_action("app.disabled", numpad_accels)
+
+    def _set_up_darwin_url_handler(self):
+        """Register a macOS Apple Event handler for slsk:// URLs on GTK < 4.24.
+
+        GTK 4.24+ implements application:openURLs: on GtkApplicationQuartzDelegate
+        natively. Earlier GTK 4 versions only implement application:openFiles:,
+        which macOS does not invoke for custom URL schemes.
+        """
+
+        import ctypes
+
+        try:
+            objc = ctypes.CDLL("/usr/lib/libobjc.A.dylib")
+        except OSError:
+            return
+
+        objc.objc_getClass.argtypes = [ctypes.c_char_p]
+        objc.objc_getClass.restype = ctypes.c_void_p
+        objc.sel_registerName.argtypes = [ctypes.c_char_p]
+        objc.sel_registerName.restype = ctypes.c_void_p
+        objc.object_getClass.argtypes = [ctypes.c_void_p]
+        objc.object_getClass.restype = ctypes.c_void_p
+        objc.class_replaceMethod.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p, ctypes.c_char_p]
+        objc.class_replaceMethod.restype = ctypes.c_void_p
+
+        msg_send_ptr = ctypes.CFUNCTYPE(ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p)(("objc_msgSend", objc))
+        msg_send_bool_ptr = ctypes.CFUNCTYPE(
+            ctypes.c_bool, ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p
+        )(("objc_msgSend", objc))
+        msg_send_str = ctypes.CFUNCTYPE(ctypes.c_char_p, ctypes.c_void_p, ctypes.c_void_p)(("objc_msgSend", objc))
+        msg_send_uint32 = ctypes.CFUNCTYPE(
+            ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p, ctypes.c_uint32
+        )(("objc_msgSend", objc))
+        msg_send_set_handler = ctypes.CFUNCTYPE(
+            None, ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p, ctypes.c_uint32, ctypes.c_uint32
+        )(("objc_msgSend", objc))
+        msg_send_remove_handler = ctypes.CFUNCTYPE(
+            None, ctypes.c_void_p, ctypes.c_void_p, ctypes.c_uint32, ctypes.c_uint32
+        )(("objc_msgSend", objc))
+
+        nsapp = msg_send_ptr(objc.objc_getClass(b"NSApplication"), objc.sel_registerName(b"sharedApplication"))
+        delegate = msg_send_ptr(nsapp, objc.sel_registerName(b"delegate"))
+
+        if not delegate:
+            return
+
+        # Skip fallback if GTK already implements application:openURLs: natively
+        if msg_send_bool_ptr(
+            delegate,
+            objc.sel_registerName(b"respondsToSelector:"),
+            objc.sel_registerName(b"application:openURLs:")
+        ):
+            return
+
+        event_manager = msg_send_ptr(
+            objc.objc_getClass(b"NSAppleEventManager"),
+            objc.sel_registerName(b"sharedAppleEventManager")
+        )
+
+        if not event_manager:
+            return
+
+        sel_handle = objc.sel_registerName(b"nicotineHandleGetURLEvent:withReplyEvent:")
+        sel_param = objc.sel_registerName(b"paramDescriptorForKeyword:")
+        sel_string_value = objc.sel_registerName(b"stringValue")
+        sel_utf8 = objc.sel_registerName(b"UTF8String")
+        sel_remove_handler = objc.sel_registerName(b"removeEventHandlerForEventClass:andEventID:")
+
+        key_direct_object = 0x2D2D2D2D  # '----'
+        k_internet_event_class = 0x4755524C  # 'GURL'
+        k_ae_get_url = 0x4755524C  # 'GURL'
+
+        @ctypes.CFUNCTYPE(None, ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p)
+        def _handle_get_url(_self, _cmd, event, _reply_event):
+            descriptor = msg_send_uint32(event, sel_param, key_direct_object)
+
+            if not descriptor:
+                return
+
+            ns_string = msg_send_ptr(descriptor, sel_string_value)
+
+            if not ns_string:
+                return
+
+            raw_uri = msg_send_str(ns_string, sel_utf8)
+
+            if raw_uri:
+                uri = raw_uri.decode("utf-8", errors="replace")
+                self._instance.open([Gio.File.new_for_uri(uri)], "")
+
+        self._darwin_url_handler = (
+            _handle_get_url,
+            lambda: msg_send_remove_handler(event_manager, sel_remove_handler, k_internet_event_class, k_ae_get_url)
+        )
+        objc.class_replaceMethod(
+            objc.object_getClass(delegate),
+            sel_handle,
+            ctypes.cast(_handle_get_url, ctypes.c_void_p),
+            b"v@:@@"
+        )
+        msg_send_set_handler(
+            event_manager,
+            objc.sel_registerName(b"setEventHandler:andSelector:forEventClass:andEventID:"),
+            delegate,
+            sel_handle,
+            k_internet_event_class,
+            k_ae_get_url
+        )
+
+    def _tear_down_darwin_url_handler(self):
+
+        if self._darwin_url_handler is None:
+            return
+
+        _callback, remove_handler = self._darwin_url_handler
+        remove_handler()
+        self._darwin_url_handler = None
 
     def _open_pending_files(self):
 
@@ -1055,6 +1173,9 @@ class Application:
         self._set_up_action_accels()
         self._set_up_menubar()
 
+        if sys.platform == "darwin":
+            self._set_up_darwin_url_handler()
+
         self.tray_icon = TrayIcon(self)
 
     def on_activate(self, *_args):
@@ -1164,4 +1285,5 @@ class Application:
             self.tray_icon.destroy()
 
         self._uninhibit_logout()
+        self._tear_down_darwin_url_handler()
         self.__dict__.clear()

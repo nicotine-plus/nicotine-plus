@@ -346,6 +346,11 @@ setup(
                 ("CFBundleShortVersionString", pynicotine.__version__),
                 ("CFBundleVersion", pynicotine.__version__),
                 ("CFBundleInfoDictionaryVersion", "6.0"),
+                ("CFBundleURLTypes", [{
+                    "CFBundleTypeRole": "Viewer",
+                    "CFBundleURLName": pynicotine.__application_id__,
+                    "CFBundleURLSchemes": ["slsk"]
+                }]),
                 ("LSMinimumSystemVersion", "11.0"),
                 ("NSHumanReadableCopyright", pynicotine.__copyright__),
                 ("NSSupportsAutomaticGraphicsSwitching", True),  # Prefer integrated GPU
