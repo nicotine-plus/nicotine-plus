@@ -713,7 +713,7 @@ def write_file_and_backup(path: str, callback: Callable[[TextIO], None], protect
         return
 
     # Save new file
-    oldumask = os.umask(0o077) if protect else None
+    old_umask = os.umask(0o077) if protect else None
 
     try:
         with open(path_encoded, "w", encoding="utf-8") as file_handle:
@@ -742,8 +742,9 @@ def write_file_and_backup(path: str, callback: Callable[[TextIO], None], protect
                 "error": second_error
             })
 
-    if oldumask is not None:
-        os.umask(oldumask)
+    finally:
+        if old_umask is not None:
+            os.umask(old_umask)
 
 
 # Debugging #
