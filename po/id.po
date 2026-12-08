@@ -6,8 +6,8 @@ msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-09-13 07:08+0300\n"
-"PO-Revision-Date: 2026-06-26 23:01+0000\n"
-"Last-Translator: rizkiv1 <rizki.irianto.smp@gmail.com>\n"
+"PO-Revision-Date: 2026-11-28 18:52+0000\n"
+"Last-Translator: Riezchy Amien <riezamn@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Indonesian <https://hosted.weblate.org/projects/nicotine-plus/"
 "nicotine-plus/id/>\n"
 "Language: id\n"
@@ -15,7 +15,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
-"X-Generator: Weblate 2026.7.dev0\n"
+"X-Generator: Weblate 2026.12.dev0\n"
 
 #: data/org.nicotine_plus.Nicotine.desktop.in:5
 msgid "Soulseek Client"
@@ -128,9 +128,8 @@ msgid "start the program without showing window"
 msgstr "mulai program tanpa menampilkan jendela"
 
 #: pynicotine/__init__.py:54
-#, fuzzy
 msgid "address"
-msgstr "Alamat IP"
+msgstr "alamat IP"
 
 #: pynicotine/__init__.py:55
 #, fuzzy
@@ -187,9 +186,9 @@ msgid "Buddy Status"
 msgstr "Status Teman"
 
 #: pynicotine/chatrooms.py:316
-#, fuzzy, python-format
+#, python-format
 msgid "User %(user)s has not enabled private room invitations"
-msgstr "Pengguna %(user)s telah ditambahkan ke ruangan privat %(room)s"
+msgstr "Pengguna %(user)s belum mengaktifkan undangan ruang privat"
 
 #: pynicotine/chatrooms.py:371
 #, python-format
@@ -212,9 +211,9 @@ msgid "You have been removed from private room %(room)s"
 msgstr "Anda telah dikeluarkan dari ruangan privat %(room)s"
 
 #: pynicotine/chatrooms.py:443 pynicotine/privatechat.py:258
-#, fuzzy, python-format
+#, python-format
 msgid "User %(user)s is now an operator of room %(room)s"
-msgstr "Pengguna %(user)s telah berhenti menjadi operator ruangan %(room)s"
+msgstr "Pengguna %(user)s sekarang menjadi operator ruangan %(room)s"
 
 #: pynicotine/chatrooms.py:462 pynicotine/privatechat.py:262
 #, python-format
@@ -222,9 +221,9 @@ msgid "User %(user)s is no longer an operator of room %(room)s"
 msgstr "Pengguna %(user)s telah berhenti menjadi operator ruangan %(room)s"
 
 #: pynicotine/chatrooms.py:478
-#, fuzzy, python-format
+#, python-format
 msgid "You are now an operator of room %(room)s"
-msgstr "Anda berhenti menjadi operator ruangan %(room)s"
+msgstr "Anda sekarang menjadi operator ruangan %(room)s"
 
 #: pynicotine/chatrooms.py:491
 #, python-format
@@ -310,7 +309,7 @@ msgstr "Tidak bisa memindahkan '%(tempfile)s' ke '%(file)s': %(error)s"
 #, python-format
 msgid "%(num)s download filter contains an invalid regular expression"
 msgid_plural "%(num)s download filters contain invalid regular expressions"
-msgstr[0] ""
+msgstr[0] "%(num)s filter unduhan mengandung ekspresi reguler invalid"
 
 #: pynicotine/downloads.py:432
 #, python-format
@@ -369,7 +368,7 @@ msgstr "Unduhan dimulai: berkas %(user)s, berkas %(file)s"
 #: pynicotine/gtkgui/__init__.py:47
 #, python-format
 msgid "%s is not supported on this operating system"
-msgstr ""
+msgstr "%s tidak didukung di sistem operasi ini"
 
 #: pynicotine/gtkgui/__init__.py:69 pynicotine/gtkgui/__init__.py:78
 #, fuzzy, python-format
@@ -541,7 +540,7 @@ msgstr "_Pindai Ulang Paksa"
 
 #: pynicotine/gtkgui/application.py:599
 msgid "Room Invitation Rejected"
-msgstr ""
+msgstr "Undangan Ruangan Ditolak"
 
 #: pynicotine/gtkgui/application.py:600
 #, python-format
@@ -549,6 +548,8 @@ msgid ""
 "User %(user)s has not enabled private room invitations. Message them and ask "
 "them to do so before inviting them again."
 msgstr ""
+"%(user)s belum mengaktifkan undangan ruangan privat. Kirimi pesan dan minta "
+"dia mengaktifkannya sebelum mengundangnya kembali."
 
 #: pynicotine/gtkgui/application.py:604
 #, fuzzy
@@ -598,7 +599,7 @@ msgstr "_Keluar Nicotine+"
 
 #: pynicotine/gtkgui/application.py:929
 msgid "_Copy & Report Bug"
-msgstr "_Salin & Lapor Bug"
+msgstr "_Salin & Laporkan Bug"
 
 #: pynicotine/gtkgui/application.py:1082
 msgid "Saving configuration…"
@@ -764,7 +765,7 @@ msgstr "Buat Ruangan Baru?"
 #: pynicotine/gtkgui/chatrooms.py:224
 #, python-format
 msgid "Do you really want to create a new room \"%s\"?"
-msgstr "Anda ingin membuat ruangan baru \"%s\"?"
+msgstr "Anda yakin ingin membuat ruangan baru \"%s\"?"
 
 #: pynicotine/gtkgui/chatrooms.py:225 pynicotine/gtkgui/dialogs/roomlist.py:384
 msgid "Make room private"
@@ -1470,28 +1471,28 @@ msgstr ""
 #: pynicotine/gtkgui/dialogs/preferences.py:395
 #: pynicotine/gtkgui/dialogs/preferences.py:753
 msgid "Filter"
-msgstr "Saring"
+msgstr "Filter"
 
 #: pynicotine/gtkgui/dialogs/preferences.py:402
 msgid "Validity"
-msgstr ""
+msgstr "Validitas"
 
 #: pynicotine/gtkgui/dialogs/preferences.py:409
 msgid "Regex"
 msgstr "Eksreg"
 
 #: pynicotine/gtkgui/dialogs/preferences.py:546
-#, fuzzy, python-format
+#, python-format
 msgid "Invalid Regular Expression: %s"
-msgstr "Aktifkan Ekspresi Reguler"
+msgstr "Ekspresi Reguler Invalid: %s"
 
 #: pynicotine/gtkgui/dialogs/preferences.py:583
 msgid "Add Download Filter"
-msgstr "Tambah Penyaring Unduhan"
+msgstr "Tambah Filter Unduhan"
 
 #: pynicotine/gtkgui/dialogs/preferences.py:584
 msgid "Enter a new download filter:"
-msgstr "Masukkan saring unduhan baru:"
+msgstr "Masukkan filter unduhan baru:"
 
 #: pynicotine/gtkgui/dialogs/preferences.py:588
 #: pynicotine/gtkgui/dialogs/preferences.py:624
@@ -1500,11 +1501,11 @@ msgstr "Aktifkan Ekspresi Reguler"
 
 #: pynicotine/gtkgui/dialogs/preferences.py:617
 msgid "Edit Download Filter"
-msgstr "Ubah Penyaring Unduhan"
+msgstr "Ubah Filter Unduhan"
 
 #: pynicotine/gtkgui/dialogs/preferences.py:618
 msgid "Modify the following download filter:"
-msgstr "Ubah saring unduhan berikut:"
+msgstr "Ubah filter unduhan berikut:"
 
 #: pynicotine/gtkgui/dialogs/preferences.py:654
 #: pynicotine/gtkgui/dialogs/preferences.py:824
@@ -1564,7 +1565,7 @@ msgstr "Direktori Bersama"
 
 #: pynicotine/gtkgui/dialogs/preferences.py:779
 msgid "Filters"
-msgstr "Saringan"
+msgstr "Filter"
 
 #: pynicotine/gtkgui/dialogs/preferences.py:869
 #: pynicotine/gtkgui/dialogs/preferences.py:888
@@ -1625,7 +1626,7 @@ msgstr "_Ubah"
 
 #: pynicotine/gtkgui/dialogs/preferences.py:1062
 msgid "Add Share Filter"
-msgstr "Tambah Saringan Berbagi"
+msgstr "Tambah Filter Berbagi"
 
 #: pynicotine/gtkgui/dialogs/preferences.py:1063
 msgid "Enter a new share filter:"
@@ -1633,11 +1634,11 @@ msgstr "Masukkan filter berbagi baru:"
 
 #: pynicotine/gtkgui/dialogs/preferences.py:1095
 msgid "Edit Share Filter"
-msgstr "Ubah Saringan Berbagi"
+msgstr "Ubah Filter Berbagi"
 
 #: pynicotine/gtkgui/dialogs/preferences.py:1096
 msgid "Modify the following share filter:"
-msgstr "Ubah saringan berbagi berikut:"
+msgstr "Ubah filter berbagi berikut:"
 
 #: pynicotine/gtkgui/dialogs/preferences.py:1169
 #: pynicotine/gtkgui/ui/uploads.ui:45
@@ -2063,20 +2064,20 @@ msgstr "Atur Ulang Pengaturan Plugin?"
 #: pynicotine/gtkgui/dialogs/preferences.py:3685
 #, python-format
 msgid "Do you really want to restore the default settings for plugin %s?"
-msgstr "Anda ingin memgembalikan pengaturan bawaan untuk plugin %s?"
+msgstr "Anda yakin ingin mengembalikan pengaturan bawaan untuk plugin %s?"
 
 #: pynicotine/gtkgui/dialogs/preferences.py:3708
 msgid "Uninstall Plugin?"
 msgstr "Hapus Instalasi Plugin?"
 
 #: pynicotine/gtkgui/dialogs/preferences.py:3709
-#, fuzzy, python-format
+#, python-format
 msgid ""
 "Do you really want to uninstall plugin %s? This will delete all settings and "
 "data stored by the plugin."
 msgstr ""
-"Anda ingin menghapus instalasi plugin %s? Tindakan ini akan menghapus file "
-"yang disimpan plugin."
+"Anda yakin ingin menghapus instalasi plugin %s? Tindakan ini akan menghapus "
+"file yang disimpan plugin."
 
 #: pynicotine/gtkgui/dialogs/preferences.py:3713
 msgid "Uninstall"
@@ -2212,7 +2213,7 @@ msgstr "Hapus Ruangan Privat?"
 #: pynicotine/gtkgui/dialogs/roomlist.py:326
 #, python-format
 msgid "Do you really want to permanently delete your private room %s?"
-msgstr "Anda yakin ingin menghapus permanen ruangan permanen %s?"
+msgstr "Anda yakin ingin menghapus permanen ruangan privat %s?"
 
 #: pynicotine/gtkgui/dialogs/roomlist.py:353
 msgid ""
@@ -2399,7 +2400,7 @@ msgstr "Cari File"
 
 #: pynicotine/gtkgui/dialogs/shortcuts.py:87
 msgid "Result Filters"
-msgstr "Saring Hasil"
+msgstr "Filter Hasil"
 
 #: pynicotine/gtkgui/dialogs/shortcuts.py:89
 #: pynicotine/gtkgui/dialogs/wishlist.py:51
@@ -2508,7 +2509,7 @@ msgstr "Cari Kata Kunci"
 
 #: pynicotine/gtkgui/dialogs/wishlist.py:78
 msgid "Custom Filters"
-msgstr "Saring Khusus"
+msgstr "Filter Khusus"
 
 #: pynicotine/gtkgui/dialogs/wishlist.py:87
 msgid "Added"
@@ -2522,7 +2523,7 @@ msgstr "_Cari Item"
 
 #: pynicotine/gtkgui/dialogs/wishlist.py:112
 msgid "Set Custom _Filters…"
-msgstr "Atur _Saringan Khusus…"
+msgstr "Atur _Filter Khusus…"
 
 #: pynicotine/gtkgui/dialogs/wishlist.py:114
 msgid "Reset Seen Results"
@@ -2530,12 +2531,12 @@ msgstr "Atur Ulang Hasil Terlihat"
 
 #: pynicotine/gtkgui/dialogs/wishlist.py:115
 msgid "Reset Filters"
-msgstr "Atur Ulang Saringan"
+msgstr "Atur Ulang Filter"
 
 #: pynicotine/gtkgui/dialogs/wishlist.py:197
 #, python-format
 msgid "Custom Filters Enabled (%(num)s Active)"
-msgstr "Saringan Khusus Aktif %(num)s"
+msgstr "Filter Khusus Aktif %(num)s"
 
 #: pynicotine/gtkgui/dialogs/wishlist.py:217
 #, python-format
@@ -2553,23 +2554,22 @@ msgstr "Masukkan kata yang ingin ditambahkan ke keinginan:"
 #: pynicotine/gtkgui/dialogs/wishlist.py:264
 #: pynicotine/gtkgui/dialogs/wishlist.py:325
 msgid "Search automatically"
-msgstr ""
+msgstr "Cari otomatis"
 
 #: pynicotine/gtkgui/dialogs/wishlist.py:272
 #: pynicotine/gtkgui/dialogs/wishlist.py:311
 msgid "No filters"
-msgstr ""
+msgstr "Tidak ada filter"
 
 #: pynicotine/gtkgui/dialogs/wishlist.py:272
 #: pynicotine/gtkgui/dialogs/wishlist.py:311
-#, fuzzy
 msgid "Default filters"
-msgstr "Cari Berkas"
+msgstr "Filter bawaan"
 
 #: pynicotine/gtkgui/dialogs/wishlist.py:312
 #, python-format
 msgid "Custom filters (%(num)s active)"
-msgstr ""
+msgstr "Filter kustom (%(num)s aktif)"
 
 #: pynicotine/gtkgui/dialogs/wishlist.py:316
 msgid "Edit Wish"
@@ -2582,11 +2582,11 @@ msgstr ""
 
 #: pynicotine/gtkgui/dialogs/wishlist.py:382
 msgid "Clear Wishlist?"
-msgstr ""
+msgstr "Kosongkan Keinginan?"
 
 #: pynicotine/gtkgui/dialogs/wishlist.py:383
 msgid "Do you really want to clear your wishlist?"
-msgstr ""
+msgstr "Anda yakin ingin mengosongkan Keinginan Anda?"
 
 #: pynicotine/gtkgui/dialogs/wishlist.py:386 pynicotine/gtkgui/downloads.py:130
 #: pynicotine/gtkgui/downloads.py:147 pynicotine/gtkgui/transfers.py:282
@@ -2600,6 +2600,8 @@ msgid ""
 "Items are searched individually every %(interval)s, useful for finding rare "
 "files"
 msgstr ""
+"Item akan dicari satu per satu tiap %(interval)s, berguna untuk menemukan "
+"file langka"
 
 #: pynicotine/gtkgui/downloads.py:31
 msgid "_Resume"
@@ -2624,7 +2626,7 @@ msgstr ""
 
 #: pynicotine/gtkgui/downloads.py:60 pynicotine/gtkgui/transfers.py:57
 msgid "Filtered"
-msgstr ""
+msgstr "Tersaring"
 
 #: pynicotine/gtkgui/downloads.py:61
 msgid "Deleted"
@@ -2645,19 +2647,19 @@ msgstr ""
 
 #: pynicotine/gtkgui/downloads.py:126
 msgid "Clear Queued Downloads"
-msgstr ""
+msgstr "Bersihkan Antrean Unduhan"
 
 #: pynicotine/gtkgui/downloads.py:127
 msgid "Do you really want to clear all queued downloads?"
-msgstr ""
+msgstr "Anda yakin ingin membersihkan semua antrean unduhan?"
 
 #: pynicotine/gtkgui/downloads.py:143
 msgid "Clear All Downloads"
-msgstr ""
+msgstr "Bersihkan Semua Unduhan"
 
 #: pynicotine/gtkgui/downloads.py:144
 msgid "Do you really want to clear all downloads?"
-msgstr ""
+msgstr "Anda yakin ingin membersihkan semua unduhan?"
 
 #: pynicotine/gtkgui/downloads.py:166
 #, python-format
@@ -2674,19 +2676,21 @@ msgid_plural ""
 "Do you really want to download %(num)s files from %(user)s's folder "
 "%(folder)s?"
 msgstr[0] ""
+"Anda yakin ingin mengunduh %(num)s berkas dari folder %(folder)s milik %"
+"(user)s?"
 
 #: pynicotine/gtkgui/downloads.py:177
 #: pynicotine/gtkgui/ui/dialogs/download.ui:15
 msgid "_Download"
-msgstr ""
+msgstr "_Unduhan"
 
 #: pynicotine/gtkgui/interests.py:67 pynicotine/gtkgui/userinfo.py:315
 msgid "Likes"
-msgstr ""
+msgstr "Disukai"
 
 #: pynicotine/gtkgui/interests.py:79 pynicotine/gtkgui/userinfo.py:328
 msgid "Dislikes"
-msgstr ""
+msgstr "Tidak Disukai"
 
 #: pynicotine/gtkgui/interests.py:92
 msgid "Rating"
@@ -2694,7 +2698,7 @@ msgstr ""
 
 #: pynicotine/gtkgui/interests.py:99
 msgid "Item"
-msgstr ""
+msgstr "Item"
 
 #: pynicotine/gtkgui/interests.py:186 pynicotine/gtkgui/interests.py:195
 #: pynicotine/gtkgui/interests.py:207 pynicotine/gtkgui/userinfo.py:349
@@ -2704,12 +2708,12 @@ msgstr ""
 #: pynicotine/gtkgui/interests.py:204 pynicotine/gtkgui/interests.py:586
 #: pynicotine/gtkgui/userinfo.py:346
 msgid "I _Like This"
-msgstr ""
+msgstr "Saya _Menyukainya"
 
 #: pynicotine/gtkgui/interests.py:205 pynicotine/gtkgui/interests.py:589
 #: pynicotine/gtkgui/userinfo.py:347
 msgid "I _Dislike This"
-msgstr ""
+msgstr "Saya _Tidak Menyukainya"
 
 #: pynicotine/gtkgui/interests.py:287 pynicotine/gtkgui/interests.py:480
 #: pynicotine/gtkgui/ui/interests.ui:202
@@ -2718,22 +2722,22 @@ msgstr ""
 
 #: pynicotine/gtkgui/interests.py:290 pynicotine/gtkgui/interests.py:431
 msgid "Popular Interests"
-msgstr ""
+msgstr "Minat Populer"
 
 #: pynicotine/gtkgui/interests.py:293 pynicotine/gtkgui/interests.py:437
 #: pynicotine/gtkgui/ui/interests.ui:142
 msgid "Recommendations"
-msgstr ""
+msgstr "Rekomendasi"
 
 #: pynicotine/gtkgui/interests.py:434
 #, python-format
 msgid "Recommendations for %(item)s"
-msgstr ""
+msgstr "Rekomendasi untuk %(item)s"
 
 #: pynicotine/gtkgui/interests.py:478
 #, python-format
 msgid "Users who like %(item)s"
-msgstr ""
+msgstr "Pengguna yang menyukai %(item)s"
 
 #: pynicotine/gtkgui/mainwindow.py:229
 msgid "Search log…"
@@ -2756,7 +2760,7 @@ msgstr ""
 
 #: pynicotine/gtkgui/mainwindow.py:444 pynicotine/gtkgui/search.py:981
 msgid "Wishlist Results Found"
-msgstr ""
+msgstr "Hasil Keinginan Ditemukan"
 
 #: pynicotine/gtkgui/mainwindow.py:777 pynicotine/gtkgui/ui/mainwindow.ui:948
 #: pynicotine/gtkgui/ui/settings/userinterface.ui:682
@@ -2776,7 +2780,7 @@ msgstr "Ruang Obrolan"
 #: pynicotine/gtkgui/ui/settings/userinterface.ui:731
 #: pynicotine/gtkgui/ui/userinfo.ui:381
 msgid "Interests"
-msgstr ""
+msgstr "Minat"
 
 #: pynicotine/gtkgui/mainwindow.py:1047
 msgid "Clear"
@@ -2810,11 +2814,11 @@ msgstr ""
 #: pynicotine/gtkgui/mainwindow.py:1145 pynicotine/gtkgui/mainwindow.py:1176
 #: pynicotine/gtkgui/search.py:645
 msgid "_Copy"
-msgstr ""
+msgstr "_Salin"
 
 #: pynicotine/gtkgui/mainwindow.py:1146
 msgid "Copy _All"
-msgstr ""
+msgstr "Salin_Semua"
 
 #: pynicotine/gtkgui/mainwindow.py:1151
 msgid "View _Debug Logs"
@@ -2908,12 +2912,12 @@ msgstr "Pesan Terbaru"
 #: pynicotine/gtkgui/userbrowse.py:268 pynicotine/gtkgui/userinfo.py:340
 #: pynicotine/gtkgui/widgets/iconnotebook.py:768
 msgid "Close All Tabs…"
-msgstr ""
+msgstr "Tutup Semua Tab…"
 
 #: pynicotine/gtkgui/privatechat.py:356 pynicotine/gtkgui/search.py:656
 #: pynicotine/gtkgui/userbrowse.py:269 pynicotine/gtkgui/userinfo.py:341
 msgid "_Close Tab"
-msgstr ""
+msgstr "_Tutup Tab"
 
 #: pynicotine/gtkgui/privatechat.py:370
 msgid "View Chat Log"
@@ -2954,7 +2958,7 @@ msgstr ""
 
 #: pynicotine/gtkgui/search.py:84
 msgid "_User"
-msgstr ""
+msgstr "_Pengguna"
 
 #: pynicotine/gtkgui/search.py:361
 msgid "Wish"
@@ -2991,15 +2995,15 @@ msgstr ""
 
 #: pynicotine/gtkgui/search.py:627 pynicotine/gtkgui/transfers.py:255
 msgid "Copy File Path"
-msgstr ""
+msgstr "Salin Jalur File"
 
 #: pynicotine/gtkgui/search.py:628 pynicotine/gtkgui/transfers.py:256
 msgid "Copy File URL"
-msgstr ""
+msgstr "Salin URL File"
 
 #: pynicotine/gtkgui/search.py:629 pynicotine/gtkgui/transfers.py:257
 msgid "Copy Folder URL"
-msgstr ""
+msgstr "Salin URL Folder"
 
 #: pynicotine/gtkgui/search.py:642 pynicotine/gtkgui/transfers.py:278
 #: pynicotine/gtkgui/widgets/popupmenu.py:470
@@ -3020,11 +3024,11 @@ msgstr ""
 
 #: pynicotine/gtkgui/search.py:750
 msgid "Clear Filters"
-msgstr ""
+msgstr "Bersihkan Filter"
 
 #: pynicotine/gtkgui/search.py:753
 msgid "Restore Filters"
-msgstr ""
+msgstr "Kembalikan Filter"
 
 #: pynicotine/gtkgui/search.py:839
 msgid "Cannot search for files shared by other users, since you are offline"
@@ -3043,7 +3047,7 @@ msgstr ""
 #, python-format
 msgid "%(num)s Active Filter"
 msgid_plural "%(num)s Active Filters"
-msgstr[0] ""
+msgstr[0] "%(num)s Filter Aktif"
 
 #: pynicotine/gtkgui/search.py:1395
 msgid "Add Wi_sh"
@@ -3060,11 +3064,11 @@ msgstr ""
 #: pynicotine/gtkgui/search.py:1566
 #, python-format
 msgid "Total: %s"
-msgstr ""
+msgstr "Total: %s"
 
 #: pynicotine/gtkgui/search.py:1569 pynicotine/gtkgui/ui/search.ui:126
 msgid "Results"
-msgstr ""
+msgstr "Hasil"
 
 #: pynicotine/gtkgui/search.py:1624
 #, fuzzy
@@ -3440,11 +3444,11 @@ msgstr ""
 
 #: pynicotine/gtkgui/userinfo.py:639
 msgid "Yes"
-msgstr ""
+msgstr "Ya"
 
 #: pynicotine/gtkgui/userinfo.py:639
 msgid "No"
-msgstr ""
+msgstr "Tidak"
 
 #: pynicotine/gtkgui/userinfo.py:798
 #, python-format
@@ -3452,10 +3456,12 @@ msgid ""
 "User %(user)s has Soulseek privileges. Their downloads are queued ahead of "
 "those of non-privileged users."
 msgstr ""
+"%(user)s memiliki hak istimewa Soulseek. Unduhan mereka akan didahulukan "
+"dibandingkan pengguna biasa."
 
 #: pynicotine/gtkgui/userinfo.py:801 pynicotine/gtkgui/ui/userinfo.ui:75
 msgid "Privileged User"
-msgstr ""
+msgstr "Pengguna Istimewa"
 
 #: pynicotine/gtkgui/userinfo.py:818
 msgid "Please enter a valid number of days."
@@ -3469,7 +3475,7 @@ msgstr ""
 #: pynicotine/gtkgui/userinfo.py:838
 #, python-format
 msgid "%(days)s days left"
-msgstr ""
+msgstr "%(days)s hari tersisa"
 
 #: pynicotine/gtkgui/userinfo.py:842
 msgid "Gift Privileges"
@@ -3490,23 +3496,23 @@ msgstr ""
 
 #: pynicotine/gtkgui/widgets/filechooser.py:25
 msgid "Select a File"
-msgstr ""
+msgstr "Pilih berkas"
 
 #: pynicotine/gtkgui/widgets/filechooser.py:166
 msgid "Select a Folder"
-msgstr ""
+msgstr "Pilih direktori"
 
 #: pynicotine/gtkgui/widgets/filechooser.py:188
 msgid "Select an Image"
-msgstr ""
+msgstr "Pilih gambar"
 
 #: pynicotine/gtkgui/widgets/filechooser.py:195
 msgid "All images"
-msgstr ""
+msgstr "Semua gambar"
 
 #: pynicotine/gtkgui/widgets/filechooser.py:235
 msgid "Save as…"
-msgstr ""
+msgstr "Simpan sebagai…"
 
 #: pynicotine/gtkgui/widgets/filechooser.py:284
 #: pynicotine/gtkgui/widgets/filechooser.py:404
@@ -3515,11 +3521,11 @@ msgstr ""
 
 #: pynicotine/gtkgui/widgets/iconnotebook.py:450
 msgid "Close All Tabs?"
-msgstr ""
+msgstr "Tutup Semua Tab?"
 
 #: pynicotine/gtkgui/widgets/iconnotebook.py:451
 msgid "Do you really want to close all tabs?"
-msgstr ""
+msgstr "Anda yakin ingin menutup semua tab?"
 
 #: pynicotine/gtkgui/widgets/iconnotebook.py:454
 msgid "Close All"
@@ -3533,7 +3539,7 @@ msgstr[0] ""
 
 #: pynicotine/gtkgui/widgets/iconnotebook.py:470
 msgid "All Tabs"
-msgstr ""
+msgstr "Semua Tab"
 
 #: pynicotine/gtkgui/widgets/iconnotebook.py:767
 #: pynicotine/gtkgui/widgets/iconnotebook.py:772
@@ -3634,7 +3640,7 @@ msgstr ""
 
 #: pynicotine/gtkgui/widgets/theme.py:263
 msgid "Executable"
-msgstr ""
+msgstr "Dapat dijalankan"
 
 #: pynicotine/gtkgui/widgets/theme.py:264
 msgid "Audio"
@@ -3800,135 +3806,135 @@ msgstr ""
 
 #: pynicotine/networkfilter.py:25
 msgid "Andorra"
-msgstr ""
+msgstr "Andora"
 
 #: pynicotine/networkfilter.py:26
 msgid "United Arab Emirates"
-msgstr ""
+msgstr "Uni Emirat Arab"
 
 #: pynicotine/networkfilter.py:27
 msgid "Afghanistan"
-msgstr ""
+msgstr "Afganistan"
 
 #: pynicotine/networkfilter.py:28
 msgid "Antigua & Barbuda"
-msgstr ""
+msgstr "Antigua dan Barbuda"
 
 #: pynicotine/networkfilter.py:29
 msgid "Anguilla"
-msgstr ""
+msgstr "Anguilla"
 
 #: pynicotine/networkfilter.py:30
 msgid "Albania"
-msgstr ""
+msgstr "Albania"
 
 #: pynicotine/networkfilter.py:31
 msgid "Armenia"
-msgstr ""
+msgstr "Armenia"
 
 #: pynicotine/networkfilter.py:32
 msgid "Angola"
-msgstr ""
+msgstr "Angola"
 
 #: pynicotine/networkfilter.py:33
 msgid "Antarctica"
-msgstr ""
+msgstr "Antarktika"
 
 #: pynicotine/networkfilter.py:34
 msgid "Argentina"
-msgstr ""
+msgstr "Argentina"
 
 #: pynicotine/networkfilter.py:35
 msgid "American Samoa"
-msgstr ""
+msgstr "Samoa Amerika"
 
 #: pynicotine/networkfilter.py:36
 msgid "Austria"
-msgstr ""
+msgstr "Austria"
 
 #: pynicotine/networkfilter.py:37
 msgid "Australia"
-msgstr ""
+msgstr "Australia"
 
 #: pynicotine/networkfilter.py:38
 msgid "Aruba"
-msgstr ""
+msgstr "Aruba"
 
 #: pynicotine/networkfilter.py:39
 msgid "Åland Islands"
-msgstr ""
+msgstr "Kepulauan Åland"
 
 #: pynicotine/networkfilter.py:40
 msgid "Azerbaijan"
-msgstr ""
+msgstr "Azerbaijan"
 
 #: pynicotine/networkfilter.py:41
 msgid "Bosnia & Herzegovina"
-msgstr ""
+msgstr "Bosnia dan Herzegovina"
 
 #: pynicotine/networkfilter.py:42
 msgid "Barbados"
-msgstr ""
+msgstr "Barbados"
 
 #: pynicotine/networkfilter.py:43
 msgid "Bangladesh"
-msgstr ""
+msgstr "Banglades"
 
 #: pynicotine/networkfilter.py:44
 msgid "Belgium"
-msgstr ""
+msgstr "Belgia"
 
 #: pynicotine/networkfilter.py:45
 msgid "Burkina Faso"
-msgstr ""
+msgstr "Burkina Faso"
 
 #: pynicotine/networkfilter.py:46
 msgid "Bulgaria"
-msgstr ""
+msgstr "Bulgaria"
 
 #: pynicotine/networkfilter.py:47
 msgid "Bahrain"
-msgstr ""
+msgstr "Bahrain"
 
 #: pynicotine/networkfilter.py:48
 msgid "Burundi"
-msgstr ""
+msgstr "Burundi"
 
 #: pynicotine/networkfilter.py:49
 msgid "Benin"
-msgstr ""
+msgstr "Benin"
 
 #: pynicotine/networkfilter.py:50
 msgid "Saint Barthelemy"
-msgstr ""
+msgstr "Saint Barthelemy"
 
 #: pynicotine/networkfilter.py:51
 msgid "Bermuda"
-msgstr ""
+msgstr "Bermuda"
 
 #: pynicotine/networkfilter.py:52
 msgid "Brunei Darussalam"
-msgstr ""
+msgstr "Brunei Darussalam"
 
 #: pynicotine/networkfilter.py:53
 msgid "Bolivia"
-msgstr ""
+msgstr "Bolivia"
 
 #: pynicotine/networkfilter.py:54
 msgid "Bonaire, Sint Eustatius and Saba"
-msgstr ""
+msgstr "Bonaire, Sint Eustatius dan Saba"
 
 #: pynicotine/networkfilter.py:55
 msgid "Brazil"
-msgstr ""
+msgstr "Brasil"
 
 #: pynicotine/networkfilter.py:56
 msgid "Bahamas"
-msgstr ""
+msgstr "Bahama"
 
 #: pynicotine/networkfilter.py:57
 msgid "Bhutan"
-msgstr ""
+msgstr "Butan"
 
 #: pynicotine/networkfilter.py:58
 msgid "Bouvet Island"
@@ -3936,75 +3942,75 @@ msgstr ""
 
 #: pynicotine/networkfilter.py:59
 msgid "Botswana"
-msgstr ""
+msgstr "Botswana"
 
 #: pynicotine/networkfilter.py:60
 msgid "Belarus"
-msgstr ""
+msgstr "Belarus"
 
 #: pynicotine/networkfilter.py:61
 msgid "Belize"
-msgstr ""
+msgstr "Beliza"
 
 #: pynicotine/networkfilter.py:62
 msgid "Canada"
-msgstr ""
+msgstr "Kanada"
 
 #: pynicotine/networkfilter.py:63
 msgid "Cocos (Keeling) Islands"
-msgstr ""
+msgstr "Kepulauan Cocos (Keeling)"
 
 #: pynicotine/networkfilter.py:64
 msgid "Democratic Republic of Congo"
-msgstr ""
+msgstr "Republik Demokratik Kongo"
 
 #: pynicotine/networkfilter.py:65
 msgid "Central African Republic"
-msgstr ""
+msgstr "Afrika Tengah"
 
 #: pynicotine/networkfilter.py:66
 msgid "Congo"
-msgstr ""
+msgstr "Kongo"
 
 #: pynicotine/networkfilter.py:67
 msgid "Switzerland"
-msgstr ""
+msgstr "Swis"
 
 #: pynicotine/networkfilter.py:68
 msgid "Ivory Coast"
-msgstr ""
+msgstr "Pantai Gading"
 
 #: pynicotine/networkfilter.py:69
 msgid "Cook Islands"
-msgstr ""
+msgstr "Kepulauan Cook"
 
 #: pynicotine/networkfilter.py:70
 msgid "Chile"
-msgstr ""
+msgstr "Cili"
 
 #: pynicotine/networkfilter.py:71
 msgid "Cameroon"
-msgstr ""
+msgstr "Kamerun"
 
 #: pynicotine/networkfilter.py:72
 msgid "China"
-msgstr ""
+msgstr "Tiongkok"
 
 #: pynicotine/networkfilter.py:73
 msgid "Colombia"
-msgstr ""
+msgstr "Kolombia"
 
 #: pynicotine/networkfilter.py:74
 msgid "Costa Rica"
-msgstr ""
+msgstr "Kosta Rika"
 
 #: pynicotine/networkfilter.py:75
 msgid "Cuba"
-msgstr ""
+msgstr "Kuba"
 
 #: pynicotine/networkfilter.py:76
 msgid "Cabo Verde"
-msgstr ""
+msgstr "Tanjung Hijau"
 
 #: pynicotine/networkfilter.py:77
 msgid "Curaçao"
@@ -4012,215 +4018,215 @@ msgstr ""
 
 #: pynicotine/networkfilter.py:78
 msgid "Christmas Island"
-msgstr ""
+msgstr "Pulau Christmas"
 
 #: pynicotine/networkfilter.py:79
 msgid "Cyprus"
-msgstr ""
+msgstr "Siprus"
 
 #: pynicotine/networkfilter.py:80
 msgid "Czechia"
-msgstr ""
+msgstr "Ceko"
 
 #: pynicotine/networkfilter.py:81
 msgid "Germany"
-msgstr ""
+msgstr "Jerman"
 
 #: pynicotine/networkfilter.py:82
 msgid "Djibouti"
-msgstr ""
+msgstr "Jibuti"
 
 #: pynicotine/networkfilter.py:83
 msgid "Denmark"
-msgstr ""
+msgstr "Denmark"
 
 #: pynicotine/networkfilter.py:84
 msgid "Dominica"
-msgstr ""
+msgstr "Dominika"
 
 #: pynicotine/networkfilter.py:85
 msgid "Dominican Republic"
-msgstr ""
+msgstr "Republik Dominika"
 
 #: pynicotine/networkfilter.py:86
 msgid "Algeria"
-msgstr ""
+msgstr "Aljazair"
 
 #: pynicotine/networkfilter.py:87
 msgid "Ecuador"
-msgstr ""
+msgstr "Ekuador"
 
 #: pynicotine/networkfilter.py:88
 msgid "Estonia"
-msgstr ""
+msgstr "Estonia"
 
 #: pynicotine/networkfilter.py:89
 msgid "Egypt"
-msgstr ""
+msgstr "Mesir"
 
 #: pynicotine/networkfilter.py:90
 msgid "Western Sahara"
-msgstr ""
+msgstr "Sahara Barat"
 
 #: pynicotine/networkfilter.py:91
 msgid "Eritrea"
-msgstr ""
+msgstr "Eritrea"
 
 #: pynicotine/networkfilter.py:92
 msgid "Spain"
-msgstr ""
+msgstr "Spanyol"
 
 #: pynicotine/networkfilter.py:93
 msgid "Ethiopia"
-msgstr ""
+msgstr "Etiopia"
 
 #: pynicotine/networkfilter.py:94
 msgid "Europe"
-msgstr ""
+msgstr "Eropa"
 
 #: pynicotine/networkfilter.py:95
 msgid "Finland"
-msgstr ""
+msgstr "Finlandia"
 
 #: pynicotine/networkfilter.py:96
 msgid "Fiji"
-msgstr ""
+msgstr "Fiji"
 
 #: pynicotine/networkfilter.py:97
 msgid "Falkland Islands (Malvinas)"
-msgstr ""
+msgstr "Kepulauan Falkland (Malvinas)"
 
 #: pynicotine/networkfilter.py:98
 msgid "Micronesia"
-msgstr ""
+msgstr "Mikronesia"
 
 #: pynicotine/networkfilter.py:99
 msgid "Faroe Islands"
-msgstr ""
+msgstr "Kepulauan Faroe"
 
 #: pynicotine/networkfilter.py:100
 msgid "France"
-msgstr ""
+msgstr "Prancis"
 
 #: pynicotine/networkfilter.py:101
 msgid "Gabon"
-msgstr ""
+msgstr "Gabon"
 
 #: pynicotine/networkfilter.py:102
 msgid "Great Britain"
-msgstr ""
+msgstr "Britania Raya"
 
 #: pynicotine/networkfilter.py:103
 msgid "Grenada"
-msgstr ""
+msgstr "Grenada"
 
 #: pynicotine/networkfilter.py:104
 msgid "Georgia"
-msgstr ""
+msgstr "Georgia"
 
 #: pynicotine/networkfilter.py:105
 msgid "French Guiana"
-msgstr ""
+msgstr "Guyana Prancis"
 
 #: pynicotine/networkfilter.py:106
 msgid "Guernsey"
-msgstr ""
+msgstr "Guernsey"
 
 #: pynicotine/networkfilter.py:107
 msgid "Ghana"
-msgstr ""
+msgstr "Gana"
 
 #: pynicotine/networkfilter.py:108
 msgid "Gibraltar"
-msgstr ""
+msgstr "Gibraltar"
 
 #: pynicotine/networkfilter.py:109
 msgid "Greenland"
-msgstr ""
+msgstr "Greenland"
 
 #: pynicotine/networkfilter.py:110
 msgid "Gambia"
-msgstr ""
+msgstr "Gambia"
 
 #: pynicotine/networkfilter.py:111
 msgid "Guinea"
-msgstr ""
+msgstr "Ginea"
 
 #: pynicotine/networkfilter.py:112
 msgid "Guadeloupe"
-msgstr ""
+msgstr "Guadeloupe"
 
 #: pynicotine/networkfilter.py:113
 msgid "Equatorial Guinea"
-msgstr ""
+msgstr "Ginea Ekuator"
 
 #: pynicotine/networkfilter.py:114
 msgid "Greece"
-msgstr ""
+msgstr "Yunani"
 
 #: pynicotine/networkfilter.py:115
 msgid "South Georgia & South Sandwich Islands"
-msgstr ""
+msgstr "Kepulauan South Georgia dan South Sandwich"
 
 #: pynicotine/networkfilter.py:116
 msgid "Guatemala"
-msgstr ""
+msgstr "Guatemala"
 
 #: pynicotine/networkfilter.py:117
 msgid "Guam"
-msgstr ""
+msgstr "Guam"
 
 #: pynicotine/networkfilter.py:118
 msgid "Guinea-Bissau"
-msgstr ""
+msgstr "Ginea dan Bisau"
 
 #: pynicotine/networkfilter.py:119
 msgid "Guyana"
-msgstr ""
+msgstr "Guyana"
 
 #: pynicotine/networkfilter.py:120
 msgid "Hong Kong"
-msgstr ""
+msgstr "Hong Kong"
 
 #: pynicotine/networkfilter.py:121
 msgid "Heard & McDonald Islands"
-msgstr ""
+msgstr "Kepulauan Heard dan McDonald"
 
 #: pynicotine/networkfilter.py:122
 msgid "Honduras"
-msgstr ""
+msgstr "Honduras"
 
 #: pynicotine/networkfilter.py:123
 msgid "Croatia"
-msgstr ""
+msgstr "Kroasia"
 
 #: pynicotine/networkfilter.py:124
 msgid "Haiti"
-msgstr ""
+msgstr "Haiti"
 
 #: pynicotine/networkfilter.py:125
 msgid "Hungary"
-msgstr ""
+msgstr "Hungaria"
 
 #: pynicotine/networkfilter.py:126
 msgid "Indonesia"
-msgstr ""
+msgstr "Indonesia"
 
 #: pynicotine/networkfilter.py:127
 msgid "Ireland"
-msgstr ""
+msgstr "Irlandia"
 
 #: pynicotine/networkfilter.py:128
 msgid "Israel"
-msgstr ""
+msgstr "Israel"
 
 #: pynicotine/networkfilter.py:129
 msgid "Isle of Man"
-msgstr ""
+msgstr "Pulau Man"
 
 #: pynicotine/networkfilter.py:130
 msgid "India"
-msgstr ""
+msgstr "India"
 
 #: pynicotine/networkfilter.py:131
 msgid "British Indian Ocean Territory"
@@ -4228,139 +4234,139 @@ msgstr ""
 
 #: pynicotine/networkfilter.py:132
 msgid "Iraq"
-msgstr ""
+msgstr "Irak"
 
 #: pynicotine/networkfilter.py:133
 msgid "Iran"
-msgstr ""
+msgstr "Iran"
 
 #: pynicotine/networkfilter.py:134
 msgid "Iceland"
-msgstr ""
+msgstr "Islandia"
 
 #: pynicotine/networkfilter.py:135
 msgid "Italy"
-msgstr ""
+msgstr "Italia"
 
 #: pynicotine/networkfilter.py:136
 msgid "Jersey"
-msgstr ""
+msgstr "Jersey"
 
 #: pynicotine/networkfilter.py:137
 msgid "Jamaica"
-msgstr ""
+msgstr "Jamaika"
 
 #: pynicotine/networkfilter.py:138
 msgid "Jordan"
-msgstr ""
+msgstr "Yordania"
 
 #: pynicotine/networkfilter.py:139
 msgid "Japan"
-msgstr ""
+msgstr "Jepang"
 
 #: pynicotine/networkfilter.py:140
 msgid "Kenya"
-msgstr ""
+msgstr "Kenya"
 
 #: pynicotine/networkfilter.py:141
 msgid "Kyrgyzstan"
-msgstr ""
+msgstr "Kirgistan"
 
 #: pynicotine/networkfilter.py:142
 msgid "Cambodia"
-msgstr ""
+msgstr "Kamboja"
 
 #: pynicotine/networkfilter.py:143
 msgid "Kiribati"
-msgstr ""
+msgstr "Kiribati"
 
 #: pynicotine/networkfilter.py:144
 msgid "Comoros"
-msgstr ""
+msgstr "Komoro"
 
 #: pynicotine/networkfilter.py:145
 msgid "Saint Kitts & Nevis"
-msgstr ""
+msgstr "Santo Kits dan Nevis"
 
 #: pynicotine/networkfilter.py:146
 msgid "North Korea"
-msgstr ""
+msgstr "Korea Utara"
 
 #: pynicotine/networkfilter.py:147
 msgid "South Korea"
-msgstr ""
+msgstr "Korea Selatan"
 
 #: pynicotine/networkfilter.py:148
 msgid "Kuwait"
-msgstr ""
+msgstr "Kuwait"
 
 #: pynicotine/networkfilter.py:149
 msgid "Cayman Islands"
-msgstr ""
+msgstr "Kepulauan Cayman"
 
 #: pynicotine/networkfilter.py:150
 msgid "Kazakhstan"
-msgstr ""
+msgstr "Kazakstan"
 
 #: pynicotine/networkfilter.py:151
 msgid "Laos"
-msgstr ""
+msgstr "Laos"
 
 #: pynicotine/networkfilter.py:152
 msgid "Lebanon"
-msgstr ""
+msgstr "Libanon"
 
 #: pynicotine/networkfilter.py:153
 msgid "Saint Lucia"
-msgstr ""
+msgstr "Santa Lusia"
 
 #: pynicotine/networkfilter.py:154
 msgid "Liechtenstein"
-msgstr ""
+msgstr "Liktenstin"
 
 #: pynicotine/networkfilter.py:155
 msgid "Sri Lanka"
-msgstr ""
+msgstr "Sri Lanka"
 
 #: pynicotine/networkfilter.py:156
 msgid "Liberia"
-msgstr ""
+msgstr "Liberia"
 
 #: pynicotine/networkfilter.py:157
 msgid "Lesotho"
-msgstr ""
+msgstr "Lesoto"
 
 #: pynicotine/networkfilter.py:158
 msgid "Lithuania"
-msgstr ""
+msgstr "Lituania"
 
 #: pynicotine/networkfilter.py:159
 msgid "Luxembourg"
-msgstr ""
+msgstr "Luksemburg"
 
 #: pynicotine/networkfilter.py:160
 msgid "Latvia"
-msgstr ""
+msgstr "Latvia"
 
 #: pynicotine/networkfilter.py:161
 msgid "Libya"
-msgstr ""
+msgstr "Libya"
 
 #: pynicotine/networkfilter.py:162
 msgid "Morocco"
-msgstr ""
+msgstr "Maroko"
 
 #: pynicotine/networkfilter.py:163
 msgid "Monaco"
-msgstr ""
+msgstr "Monako"
 
 #: pynicotine/networkfilter.py:164
 msgid "Moldova"
-msgstr ""
+msgstr "Moldova"
 
 #: pynicotine/networkfilter.py:165
 msgid "Montenegro"
-msgstr ""
+msgstr "Montenegro"
 
 #: pynicotine/networkfilter.py:166
 msgid "Saint Martin"
@@ -4368,35 +4374,35 @@ msgstr ""
 
 #: pynicotine/networkfilter.py:167
 msgid "Madagascar"
-msgstr ""
+msgstr "Madagaskar"
 
 #: pynicotine/networkfilter.py:168
 msgid "Marshall Islands"
-msgstr ""
+msgstr "Kepulauan Marsal"
 
 #: pynicotine/networkfilter.py:169
 msgid "North Macedonia"
-msgstr ""
+msgstr "Masedonia Utara"
 
 #: pynicotine/networkfilter.py:170
 msgid "Mali"
-msgstr ""
+msgstr "Mali"
 
 #: pynicotine/networkfilter.py:171
 msgid "Myanmar"
-msgstr ""
+msgstr "Myanmar"
 
 #: pynicotine/networkfilter.py:172
 msgid "Mongolia"
-msgstr ""
+msgstr "Mongolia"
 
 #: pynicotine/networkfilter.py:173
 msgid "Macau"
-msgstr ""
+msgstr "Makau"
 
 #: pynicotine/networkfilter.py:174
 msgid "Northern Mariana Islands"
-msgstr ""
+msgstr "Kepulauan Mariana Utara"
 
 #: pynicotine/networkfilter.py:175
 msgid "Martinique"
@@ -4404,123 +4410,123 @@ msgstr ""
 
 #: pynicotine/networkfilter.py:176
 msgid "Mauritania"
-msgstr ""
+msgstr "Mauritania"
 
 #: pynicotine/networkfilter.py:177
 msgid "Montserrat"
-msgstr ""
+msgstr "Montserrat"
 
 #: pynicotine/networkfilter.py:178
 msgid "Malta"
-msgstr ""
+msgstr "Malta"
 
 #: pynicotine/networkfilter.py:179
 msgid "Mauritius"
-msgstr ""
+msgstr "Mauritius"
 
 #: pynicotine/networkfilter.py:180
 msgid "Maldives"
-msgstr ""
+msgstr "Maladewa"
 
 #: pynicotine/networkfilter.py:181
 msgid "Malawi"
-msgstr ""
+msgstr "Malawi"
 
 #: pynicotine/networkfilter.py:182
 msgid "Mexico"
-msgstr ""
+msgstr "Meksiko"
 
 #: pynicotine/networkfilter.py:183
 msgid "Malaysia"
-msgstr ""
+msgstr "Malaysia"
 
 #: pynicotine/networkfilter.py:184
 msgid "Mozambique"
-msgstr ""
+msgstr "Mozambik"
 
 #: pynicotine/networkfilter.py:185
 msgid "Namibia"
-msgstr ""
+msgstr "Namibia"
 
 #: pynicotine/networkfilter.py:186
 msgid "New Caledonia"
-msgstr ""
+msgstr "Kaledonia Baru"
 
 #: pynicotine/networkfilter.py:187
 msgid "Niger"
-msgstr ""
+msgstr "Niger"
 
 #: pynicotine/networkfilter.py:188
 msgid "Norfolk Island"
-msgstr ""
+msgstr "Pulau Norfolk"
 
 #: pynicotine/networkfilter.py:189
 msgid "Nigeria"
-msgstr ""
+msgstr "Nigeria"
 
 #: pynicotine/networkfilter.py:190
 msgid "Nicaragua"
-msgstr ""
+msgstr "Nikaragua"
 
 #: pynicotine/networkfilter.py:191
 msgid "Netherlands"
-msgstr ""
+msgstr "Belanda"
 
 #: pynicotine/networkfilter.py:192
 msgid "Norway"
-msgstr ""
+msgstr "Norwegia"
 
 #: pynicotine/networkfilter.py:193
 msgid "Nepal"
-msgstr ""
+msgstr "Nepal"
 
 #: pynicotine/networkfilter.py:194
 msgid "Nauru"
-msgstr ""
+msgstr "Nauru"
 
 #: pynicotine/networkfilter.py:195
 msgid "Niue"
-msgstr ""
+msgstr "Niue"
 
 #: pynicotine/networkfilter.py:196
 msgid "New Zealand"
-msgstr ""
+msgstr "Selandia Baru"
 
 #: pynicotine/networkfilter.py:197
 msgid "Oman"
-msgstr ""
+msgstr "Oman"
 
 #: pynicotine/networkfilter.py:198
 msgid "Panama"
-msgstr ""
+msgstr "Panama"
 
 #: pynicotine/networkfilter.py:199
 msgid "Peru"
-msgstr ""
+msgstr "Peru"
 
 #: pynicotine/networkfilter.py:200
 msgid "French Polynesia"
-msgstr ""
+msgstr "Polinesia Prancis"
 
 #: pynicotine/networkfilter.py:201
 msgid "Papua New Guinea"
-msgstr ""
+msgstr "Papua Nugini"
 
 #: pynicotine/networkfilter.py:202
 msgid "Philippines"
-msgstr ""
+msgstr "Filipina"
 
 #: pynicotine/networkfilter.py:203
 msgid "Pakistan"
-msgstr ""
+msgstr "Pakistan"
 
 #: pynicotine/networkfilter.py:204
 msgid "Poland"
-msgstr ""
+msgstr "Polandia"
 
 #: pynicotine/networkfilter.py:205
 msgid "Saint Pierre & Miquelon"
-msgstr ""
+msgstr "Saint Pierre dan Miquelon"
 
 #: pynicotine/networkfilter.py:206
 msgid "Pitcairn"
@@ -4532,23 +4538,23 @@ msgstr ""
 
 #: pynicotine/networkfilter.py:208
 msgid "State of Palestine"
-msgstr ""
+msgstr "Palestina"
 
 #: pynicotine/networkfilter.py:209
 msgid "Portugal"
-msgstr ""
+msgstr "Portugal"
 
 #: pynicotine/networkfilter.py:210
 msgid "Palau"
-msgstr ""
+msgstr "Palau"
 
 #: pynicotine/networkfilter.py:211
 msgid "Paraguay"
-msgstr ""
+msgstr "Paraguai"
 
 #: pynicotine/networkfilter.py:212
 msgid "Qatar"
-msgstr ""
+msgstr "Qatar"
 
 #: pynicotine/networkfilter.py:213
 msgid "Réunion"
@@ -4556,43 +4562,43 @@ msgstr ""
 
 #: pynicotine/networkfilter.py:214
 msgid "Romania"
-msgstr ""
+msgstr "Rumania"
 
 #: pynicotine/networkfilter.py:215
 msgid "Serbia"
-msgstr ""
+msgstr "Serbia"
 
 #: pynicotine/networkfilter.py:216
 msgid "Russia"
-msgstr ""
+msgstr "Rusia"
 
 #: pynicotine/networkfilter.py:217
 msgid "Rwanda"
-msgstr ""
+msgstr "Ruwanda"
 
 #: pynicotine/networkfilter.py:218
 msgid "Saudi Arabia"
-msgstr ""
+msgstr "Arab Saudi"
 
 #: pynicotine/networkfilter.py:219
 msgid "Solomon Islands"
-msgstr ""
+msgstr "Kepulauan Solomon"
 
 #: pynicotine/networkfilter.py:220
 msgid "Seychelles"
-msgstr ""
+msgstr "Seisel"
 
 #: pynicotine/networkfilter.py:221
 msgid "Sudan"
-msgstr ""
+msgstr "Sudan"
 
 #: pynicotine/networkfilter.py:222
 msgid "Sweden"
-msgstr ""
+msgstr "Swedia"
 
 #: pynicotine/networkfilter.py:223
 msgid "Singapore"
-msgstr ""
+msgstr "Singapura"
 
 #: pynicotine/networkfilter.py:224
 msgid "Saint Helena"
@@ -4600,47 +4606,47 @@ msgstr ""
 
 #: pynicotine/networkfilter.py:225
 msgid "Slovenia"
-msgstr ""
+msgstr "Slowenia"
 
 #: pynicotine/networkfilter.py:226
 msgid "Svalbard & Jan Mayen Islands"
-msgstr ""
+msgstr "Svalbard dan Jan Mayen"
 
 #: pynicotine/networkfilter.py:227
 msgid "Slovak Republic"
-msgstr ""
+msgstr "Slowakia"
 
 #: pynicotine/networkfilter.py:228
 msgid "Sierra Leone"
-msgstr ""
+msgstr "Siera Leoni"
 
 #: pynicotine/networkfilter.py:229
 msgid "San Marino"
-msgstr ""
+msgstr "San Marino"
 
 #: pynicotine/networkfilter.py:230
 msgid "Senegal"
-msgstr ""
+msgstr "Senegal"
 
 #: pynicotine/networkfilter.py:231
 msgid "Somalia"
-msgstr ""
+msgstr "Somalia"
 
 #: pynicotine/networkfilter.py:232
 msgid "Suriname"
-msgstr ""
+msgstr "Suriname"
 
 #: pynicotine/networkfilter.py:233
 msgid "South Sudan"
-msgstr ""
+msgstr "Sudan Selatan"
 
 #: pynicotine/networkfilter.py:234
 msgid "Sao Tome & Principe"
-msgstr ""
+msgstr "Santo Tomas dan Prinsipe"
 
 #: pynicotine/networkfilter.py:235
 msgid "El Salvador"
-msgstr ""
+msgstr "El Salvador"
 
 #: pynicotine/networkfilter.py:236
 msgid "Sint Maarten"
@@ -4648,19 +4654,19 @@ msgstr ""
 
 #: pynicotine/networkfilter.py:237
 msgid "Syria"
-msgstr ""
+msgstr "Suriah"
 
 #: pynicotine/networkfilter.py:238
 msgid "Eswatini"
-msgstr ""
+msgstr "Eswatini"
 
 #: pynicotine/networkfilter.py:239
 msgid "Turks & Caicos Islands"
-msgstr ""
+msgstr "Kepulauan Turks dan Caicos"
 
 #: pynicotine/networkfilter.py:240
 msgid "Chad"
-msgstr ""
+msgstr "Cad"
 
 #: pynicotine/networkfilter.py:241
 msgid "French Southern Territories"
@@ -4668,63 +4674,63 @@ msgstr ""
 
 #: pynicotine/networkfilter.py:242
 msgid "Togo"
-msgstr ""
+msgstr "Togo"
 
 #: pynicotine/networkfilter.py:243
 msgid "Thailand"
-msgstr ""
+msgstr "Tailan"
 
 #: pynicotine/networkfilter.py:244
 msgid "Tajikistan"
-msgstr ""
+msgstr "Tajikistan"
 
 #: pynicotine/networkfilter.py:245
 msgid "Tokelau"
-msgstr ""
+msgstr "Tokelau"
 
 #: pynicotine/networkfilter.py:246
 msgid "Timor-Leste"
-msgstr ""
+msgstr "Timor Leste"
 
 #: pynicotine/networkfilter.py:247
 msgid "Turkmenistan"
-msgstr ""
+msgstr "Turmenistan"
 
 #: pynicotine/networkfilter.py:248
 msgid "Tunisia"
-msgstr ""
+msgstr "Tunisia"
 
 #: pynicotine/networkfilter.py:249
 msgid "Tonga"
-msgstr ""
+msgstr "Tonga"
 
 #: pynicotine/networkfilter.py:250
 msgid "Türkiye"
-msgstr ""
+msgstr "Turki"
 
 #: pynicotine/networkfilter.py:251
 msgid "Trinidad & Tobago"
-msgstr ""
+msgstr "Trinidad dan Tobago"
 
 #: pynicotine/networkfilter.py:252
 msgid "Tuvalu"
-msgstr ""
+msgstr "Tuvalu"
 
 #: pynicotine/networkfilter.py:253
 msgid "Taiwan"
-msgstr ""
+msgstr "Taiwan"
 
 #: pynicotine/networkfilter.py:254
 msgid "Tanzania"
-msgstr ""
+msgstr "Tanzania"
 
 #: pynicotine/networkfilter.py:255
 msgid "Ukraine"
-msgstr ""
+msgstr "Ukraina"
 
 #: pynicotine/networkfilter.py:256
 msgid "Uganda"
-msgstr ""
+msgstr "Uganda"
 
 #: pynicotine/networkfilter.py:257
 msgid "U.S. Minor Outlying Islands"
@@ -4732,71 +4738,71 @@ msgstr ""
 
 #: pynicotine/networkfilter.py:258
 msgid "United States"
-msgstr ""
+msgstr "Amerika Serikat"
 
 #: pynicotine/networkfilter.py:259
 msgid "Uruguay"
-msgstr ""
+msgstr "Uruguai"
 
 #: pynicotine/networkfilter.py:260
 msgid "Uzbekistan"
-msgstr ""
+msgstr "Uzbekistan"
 
 #: pynicotine/networkfilter.py:261
 msgid "Holy See (Vatican City State)"
-msgstr ""
+msgstr "Vatikan"
 
 #: pynicotine/networkfilter.py:262
 msgid "Saint Vincent & The Grenadines"
-msgstr ""
+msgstr "Santo Vinsen dan Grenadin"
 
 #: pynicotine/networkfilter.py:263
 msgid "Venezuela"
-msgstr ""
+msgstr "Venezuela"
 
 #: pynicotine/networkfilter.py:264
 msgid "British Virgin Islands"
-msgstr ""
+msgstr "Kepulauan Virgin Inggris"
 
 #: pynicotine/networkfilter.py:265
 msgid "U.S. Virgin Islands"
-msgstr ""
+msgstr "Kepulauan Virgin A.S."
 
 #: pynicotine/networkfilter.py:266
 msgid "Viet Nam"
-msgstr ""
+msgstr "Vietnam"
 
 #: pynicotine/networkfilter.py:267
 msgid "Vanuatu"
-msgstr ""
+msgstr "Vanuatu"
 
 #: pynicotine/networkfilter.py:268
 msgid "Wallis & Futuna"
-msgstr ""
+msgstr "Wallis dan Futuna"
 
 #: pynicotine/networkfilter.py:269
 msgid "Samoa"
-msgstr ""
+msgstr "Samoa"
 
 #: pynicotine/networkfilter.py:270
 msgid "Yemen"
-msgstr ""
+msgstr "Yaman"
 
 #: pynicotine/networkfilter.py:271
 msgid "Mayotte"
-msgstr ""
+msgstr "Mayotte"
 
 #: pynicotine/networkfilter.py:272
 msgid "South Africa"
-msgstr ""
+msgstr "Afrika Selatan"
 
 #: pynicotine/networkfilter.py:273
 msgid "Zambia"
-msgstr ""
+msgstr "Zambia"
 
 #: pynicotine/networkfilter.py:274
 msgid "Zimbabwe"
-msgstr ""
+msgstr "Zimbabwe"
 
 #: pynicotine/nowplaying.py:147
 msgid "Last.fm: Please provide both your Last.fm username and API key"
@@ -4833,7 +4839,7 @@ msgstr ""
 
 #: pynicotine/nowplaying.py:223
 msgid "MPRIS: Could not find a suitable MPRIS player"
-msgstr ""
+msgstr "MPRIS: TIdak dapat menemukan pemutar MPRIS yang sesuai"
 
 #: pynicotine/nowplaying.py:228
 #, python-format
@@ -4870,7 +4876,7 @@ msgstr ""
 
 #: pynicotine/plugins/core_commands/__init__.py:13
 msgid "Network Filters"
-msgstr ""
+msgstr "Filter Jaringan"
 
 #: pynicotine/plugins/core_commands/__init__.py:29
 msgid "List available commands"
@@ -5258,6 +5264,8 @@ msgid ""
 "of these moderators if you are interested in being added to the room's "
 "member list:"
 msgstr ""
+"Ruangan yang ingin Anda masuki (%(room)s) dimoderasi. Silakan hubungi salah "
+"satu moderator jika Anda tertarik ditambahkan ke daftar anggota ruangan:"
 
 #: pynicotine/privatechat.py:237
 #, fuzzy, python-format
@@ -5289,12 +5297,12 @@ msgstr ""
 #: pynicotine/search.py:535
 #, python-format
 msgid "Searching for wishlist item \"%s\""
-msgstr ""
+msgstr "Mencari item Keinginan \"%s\""
 
 #: pynicotine/search.py:596
 #, python-format
 msgid "Wishlist wait period set to %(duration)s"
-msgstr ""
+msgstr "Waktu tunggu Keinginan diatur ke %(duration)s"
 
 #: pynicotine/search.py:612
 #, python-format
@@ -5346,17 +5354,17 @@ msgstr ""
 #: pynicotine/shares.py:655
 #, python-format
 msgid "Error while scanning file %(path)s: %(error)s"
-msgstr ""
+msgstr "Eror ketika memindai file %(path)s: %(error)s"
 
 #: pynicotine/shares.py:663
 #, python-format
 msgid "Error while scanning folder %(path)s: %(error)s"
-msgstr ""
+msgstr "Error ketika memindai folder %(path)s: %(error)s"
 
 #: pynicotine/shares.py:699
 #, python-format
 msgid "Error while scanning metadata for file %(path)s: %(error)s"
-msgstr ""
+msgstr "Error ketika memindai metadata untuk file %(path)s: %(error)s"
 
 #: pynicotine/shares.py:1156
 #, python-format
@@ -5438,7 +5446,7 @@ msgstr ""
 #: pynicotine/uploads.py:652
 #, python-format
 msgid "%(user)s is downloading file %(file)s (%(size)s) from folder %(folder)s"
-msgstr ""
+msgstr "%(user)s sedang mengunduh %(file)s (%(size)s) dari folder %(folder)s"
 
 #: pynicotine/uploads.py:659
 #, python-format
@@ -5498,7 +5506,7 @@ msgstr ""
 
 #: pynicotine/userbrowse.py:416
 msgid "User Statistics"
-msgstr ""
+msgstr "Statistik Pengguna"
 
 #: pynicotine/userinfo.py:157
 #, python-format
@@ -5513,7 +5521,7 @@ msgstr ""
 #: pynicotine/userinfo.py:196
 #, python-format
 msgid "User %(user)s is viewing your profile"
-msgstr ""
+msgstr "%(user)s sedang melihat profil Anda"
 
 #: pynicotine/users.py:280
 #, python-format
@@ -5531,17 +5539,19 @@ msgstr ""
 
 #: pynicotine/users.py:328 pynicotine/users.py:468
 msgid "User IP Address"
-msgstr ""
+msgstr "Alamat IP Pengguna"
 
 #: pynicotine/users.py:430
 msgid "Soulseek Announcement"
-msgstr ""
+msgstr "Pengumuman Soulseek"
 
 #: pynicotine/users.py:444
 msgid ""
 "You have no Soulseek privileges. While privileges are active, your downloads "
 "will be queued ahead of those of non-privileged users."
 msgstr ""
+"Anda tidak memiliki hak istimewa Soulseek. Ketika hak istimewa aktif, "
+"unduhan Anda akan didahulukan dibandingkan pengguna biasa."
 
 #: pynicotine/users.py:450
 #, python-format
@@ -5575,25 +5585,25 @@ msgstr "Luring"
 #, python-format
 msgid "%(num)s second"
 msgid_plural "%(num)s seconds"
-msgstr[0] ""
+msgstr[0] "%(num)s detik"
 
 #: pynicotine/utils.py:197
 #, python-format
 msgid "%(num)s minute"
 msgid_plural "%(num)s minutes"
-msgstr[0] ""
+msgstr[0] "%(num)s menit"
 
 #: pynicotine/utils.py:202
 #, python-format
 msgid "%(num)s hour"
 msgid_plural "%(num)s hours"
-msgstr[0] ""
+msgstr[0] "%(num)s jam"
 
 #: pynicotine/utils.py:206
 #, python-format
 msgid "%(num)s day"
 msgid_plural "%(num)s days"
-msgstr[0] ""
+msgstr[0] "%(num)s hari"
 
 #: pynicotine/utils.py:494
 #, python-format
@@ -5802,6 +5812,9 @@ msgid ""
 "Donating to Soulseek grants you privileges for a certain time period. If you "
 "have privileges, your downloads will be queued ahead of non-privileged users."
 msgstr ""
+"Donasi ke Soulseek memberikan Anda hak istimewa untuk waktu tertentu. Jika "
+"memiliki hak istimewa, unduhan Anda akan didahulukan dibandingkan pengguna "
+"biasa."
 
 #: pynicotine/gtkgui/ui/dialogs/fileproperties.ui:24
 msgid "Previous File"
@@ -5854,7 +5867,7 @@ msgstr ""
 
 #: pynicotine/gtkgui/ui/dialogs/roomlist.ui:184
 msgid "_Accept private room invitations"
-msgstr ""
+msgstr "_Terima undangan ruangan privat"
 
 #: pynicotine/gtkgui/ui/dialogs/statistics.ui:26
 msgid "Current Session"
@@ -5907,7 +5920,7 @@ msgstr ""
 
 #: pynicotine/gtkgui/ui/downloads.ui:145
 msgid "Clear All Finished/Filtered Downloads"
-msgstr ""
+msgstr "Bersihkan Semua"
 
 #: pynicotine/gtkgui/ui/downloads.ui:161 pynicotine/gtkgui/ui/uploads.ui:162
 msgid "Clear Finished"
@@ -5923,27 +5936,27 @@ msgstr ""
 
 #: pynicotine/gtkgui/ui/interests.ui:19
 msgid "Add something you like…"
-msgstr ""
+msgstr "Tambahkan hal yang Anda suka…"
 
 #: pynicotine/gtkgui/ui/interests.ui:28
 msgid "Add something you dislike…"
-msgstr ""
+msgstr "Tambahkan hal yang Anda tidak suka…"
 
 #: pynicotine/gtkgui/ui/interests.ui:45
 msgid "Personal Interests"
-msgstr ""
+msgstr "Hal yang Disukai"
 
 #: pynicotine/gtkgui/ui/interests.ui:79
 msgid "Personal Dislikes"
-msgstr ""
+msgstr "Hal yang Tidak Disukai"
 
 #: pynicotine/gtkgui/ui/interests.ui:154
 msgid "Refresh Recommendations"
-msgstr ""
+msgstr "Muat Ulang Rekomendasi"
 
 #: pynicotine/gtkgui/ui/mainwindow.ui:49
 msgid "Room…"
-msgstr ""
+msgstr "Ruangan…"
 
 #: pynicotine/gtkgui/ui/mainwindow.ui:58 pynicotine/gtkgui/ui/mainwindow.ui:689
 #: pynicotine/gtkgui/ui/mainwindow.ui:836
@@ -5963,11 +5976,11 @@ msgstr ""
 
 #: pynicotine/gtkgui/ui/mainwindow.ui:103
 msgid "Search Scope"
-msgstr ""
+msgstr "Jangkauan Pencarian"
 
 #: pynicotine/gtkgui/ui/mainwindow.ui:149
 msgid "_Wishlist"
-msgstr ""
+msgstr "_Keinginan"
 
 #: pynicotine/gtkgui/ui/mainwindow.ui:216
 msgid "Enter a search term to search for files shared by other online users"
@@ -6150,7 +6163,7 @@ msgstr ""
 
 #: pynicotine/gtkgui/ui/popovers/searchfilterhelp.ui:154
 msgid "Filters files based upon their file extension."
-msgstr ""
+msgstr "Menyaring file berdasarkan ekstensinya."
 
 #: pynicotine/gtkgui/ui/popovers/searchfilterhelp.ui:164
 msgid ""
@@ -6165,14 +6178,17 @@ msgid ""
 "don't want in your results with an exclamation mark! Example:\n"
 "    !mp3 !jpg"
 msgstr ""
+"Anda juga bisa membalikkan filter dengan menentukan ekstensi yang tidak "
+"ingin disertakan dalam hasil pencarian menggunakan tanda seru ! Contohnya:\n"
+"    !mp3 !jpg"
 
 #: pynicotine/gtkgui/ui/popovers/searchfilterhelp.ui:186
 msgid "File Size"
-msgstr ""
+msgstr "Ukuran Berkas"
 
 #: pynicotine/gtkgui/ui/popovers/searchfilterhelp.ui:202
 msgid "Filters files based upon their file size."
-msgstr ""
+msgstr "Menyaring berkas berdasarkan ukurannya."
 
 #: pynicotine/gtkgui/ui/popovers/searchfilterhelp.ui:212
 msgid ""
@@ -6214,7 +6230,7 @@ msgstr ""
 
 #: pynicotine/gtkgui/ui/popovers/searchfilterhelp.ui:294
 msgid "Filters files based upon their bitrate."
-msgstr ""
+msgstr "Menyaring file berdasarkan bitratenya."
 
 #: pynicotine/gtkgui/ui/popovers/searchfilterhelp.ui:304
 msgid ""
@@ -6232,7 +6248,7 @@ msgstr ""
 
 #: pynicotine/gtkgui/ui/popovers/searchfilterhelp.ui:343
 msgid "Filters files based upon their duration."
-msgstr ""
+msgstr "Menyaring file berdasarkan durasinya."
 
 #: pynicotine/gtkgui/ui/popovers/searchfilterhelp.ui:353
 msgid ""
@@ -6264,6 +6280,11 @@ msgid ""
 "States.\n"
 "    !GB will hide results that come from users in Great Britain."
 msgstr ""
+"Menyaring file berdasarkan lokasi pengguna berdasarkan kode negara ISO 3166-"
+"2:\n"
+"    US hanya akan menampilkan hasil dari pengguna beralamat IP di Amerika "
+"Serikat.\n"
+"    !GB akan menyembunyikan hasil dari pengguna di Inggris."
 
 #: pynicotine/gtkgui/ui/popovers/searchfilterhelp.ui:414
 msgid "Multiple countries can be specified with commas or spaces."
@@ -6367,16 +6388,16 @@ msgstr ""
 
 #: pynicotine/gtkgui/ui/search.ui:89
 msgid "Country code…"
-msgstr ""
+msgstr "Kode negara…"
 
 #: pynicotine/gtkgui/ui/search.ui:91
 #: pynicotine/gtkgui/ui/settings/search.ui:396
 msgid "Country code, e.g. US ES or !DE !GB"
-msgstr ""
+msgstr "Kode negara, contoh US ES atau !DE !GB"
 
 #: pynicotine/gtkgui/ui/search.ui:222
 msgid "Store Wishlist Filters"
-msgstr ""
+msgstr "Simpan Filter Keinginan"
 
 #: pynicotine/gtkgui/ui/settings/ban.ui:33
 msgid ""
@@ -6390,7 +6411,7 @@ msgstr ""
 
 #: pynicotine/gtkgui/ui/settings/ban.ui:56
 msgid "Codes must be in ISO 3166-2 format"
-msgstr ""
+msgstr "Kode harus berformat ISO 3166-2"
 
 #: pynicotine/gtkgui/ui/settings/ban.ui:71
 msgid "Use custom geo block message:"
@@ -6403,7 +6424,7 @@ msgstr ""
 #: pynicotine/gtkgui/ui/settings/ban.ui:249
 #: pynicotine/gtkgui/ui/settings/ignore.ui:183
 msgid "IP Addresses"
-msgstr ""
+msgstr "Alamat IP"
 
 #: pynicotine/gtkgui/ui/settings/chats.ui:38
 msgid "Watch for keyword mentions in messages"
@@ -6423,11 +6444,11 @@ msgstr ""
 
 #: pynicotine/gtkgui/ui/settings/chats.ui:549
 msgid "Enable spell checker"
-msgstr ""
+msgstr "Aktifkan pemeriksa ejaan"
 
 #: pynicotine/gtkgui/ui/settings/chats.ui:573
 msgid "Accept private room invitations"
-msgstr ""
+msgstr "Terima undangan ruangan privat"
 
 #: pynicotine/gtkgui/ui/settings/chats.ui:597
 msgid "Respond to client information requests from other users (CTCP)"
@@ -6463,7 +6484,7 @@ msgstr ""
 
 #: pynicotine/gtkgui/ui/settings/chats.ui:816
 msgid "Buddy names"
-msgstr ""
+msgstr "Nama kawan"
 
 #: pynicotine/gtkgui/ui/settings/chats.ui:828
 msgid "Chat room usernames"
@@ -6535,7 +6556,7 @@ msgstr ""
 
 #: pynicotine/gtkgui/ui/settings/downloads.ui:404
 msgid "Enable download filters"
-msgstr ""
+msgstr "Aktifkan filter unduhan"
 
 #: pynicotine/gtkgui/ui/settings/ignore.ui:33
 msgid ""
@@ -6758,7 +6779,7 @@ msgstr ""
 
 #: pynicotine/gtkgui/ui/settings/search.ui:664
 msgid "Clear Filter History"
-msgstr ""
+msgstr "Bersihkan Riwayat Filter"
 
 #: pynicotine/gtkgui/ui/settings/shares.ui:141
 msgid "File Manager"
@@ -6904,7 +6925,7 @@ msgstr ""
 
 #: pynicotine/gtkgui/ui/settings/userinterface.ui:149
 msgid "Language (requires a restart):"
-msgstr ""
+msgstr "Bahasa (membutuhkan mulai ulang):"
 
 #: pynicotine/gtkgui/ui/settings/userinterface.ui:165
 msgid "When closing window:"
@@ -6940,7 +6961,7 @@ msgstr ""
 
 #: pynicotine/gtkgui/ui/settings/userinterface.ui:321
 msgid "Wishlist results found"
-msgstr ""
+msgstr "Hasil Keinginan ditemukan"
 
 #: pynicotine/gtkgui/ui/settings/userinterface.ui:333
 msgid "Private messages"
@@ -6960,7 +6981,7 @@ msgstr ""
 
 #: pynicotine/gtkgui/ui/settings/userinterface.ui:394
 msgid "Tabs"
-msgstr ""
+msgstr "Tab"
 
 #: pynicotine/gtkgui/ui/settings/userinterface.ui:412
 msgid "Restore the previously active main tab at startup"
@@ -6972,15 +6993,15 @@ msgstr ""
 
 #: pynicotine/gtkgui/ui/settings/userinterface.ui:460
 msgid "Regular tab label color:"
-msgstr ""
+msgstr "Warna label tab reguler:"
 
 #: pynicotine/gtkgui/ui/settings/userinterface.ui:500
 msgid "Changed tab label color:"
-msgstr ""
+msgstr "Warna tab label yang diubah:"
 
 #: pynicotine/gtkgui/ui/settings/userinterface.ui:540
 msgid "Highlighted tab label color:"
-msgstr ""
+msgstr "Warna label tab yang disorot:"
 
 #: pynicotine/gtkgui/ui/settings/userinterface.ui:581
 msgid "Buddy list position:"
@@ -7000,11 +7021,11 @@ msgstr ""
 
 #: pynicotine/gtkgui/ui/settings/userinterface.ui:956
 msgid "Show reverse file paths (requires a restart)"
-msgstr ""
+msgstr "Tampilkan jalur berkas terbalik (membutuhkan mulai ulang)"
 
 #: pynicotine/gtkgui/ui/settings/userinterface.ui:980
 msgid "Show exact file sizes (requires a restart)"
-msgstr ""
+msgstr "Tampilkan ukuran berkas sebenarnya (membutuhkan mulai ulang)"
 
 #: pynicotine/gtkgui/ui/settings/userinterface.ui:1004
 msgid "List text color:"
@@ -7076,7 +7097,7 @@ msgstr ""
 
 #: pynicotine/gtkgui/ui/settings/userinterface.ui:1606
 msgid "Global font:"
-msgstr ""
+msgstr "Fonta global:"
 
 #: pynicotine/gtkgui/ui/settings/userinterface.ui:1654
 msgid "List font:"
@@ -7084,11 +7105,11 @@ msgstr ""
 
 #: pynicotine/gtkgui/ui/settings/userinterface.ui:1702
 msgid "Text view font:"
-msgstr ""
+msgstr "Fonta tampilan teks:"
 
 #: pynicotine/gtkgui/ui/settings/userinterface.ui:1750
 msgid "Chat font:"
-msgstr ""
+msgstr "Fonta obrolan:"
 
 #: pynicotine/gtkgui/ui/settings/userinterface.ui:1798
 msgid "Transfers font:"
@@ -7096,15 +7117,15 @@ msgstr ""
 
 #: pynicotine/gtkgui/ui/settings/userinterface.ui:1846
 msgid "Search font:"
-msgstr ""
+msgstr "Cari fonta:"
 
 #: pynicotine/gtkgui/ui/settings/userinterface.ui:1894
 msgid "Browse font:"
-msgstr ""
+msgstr "Jelajahi fonta:"
 
 #: pynicotine/gtkgui/ui/settings/userinterface.ui:1946
 msgid "Icons"
-msgstr ""
+msgstr "Ikon"
 
 #: pynicotine/gtkgui/ui/settings/userinterface.ui:1963
 msgid "Icon theme folder:"
@@ -7124,15 +7145,15 @@ msgstr ""
 
 #: pynicotine/gtkgui/ui/uploads.ui:116
 msgid "Message All"
-msgstr ""
+msgstr "Pesan Semua"
 
 #: pynicotine/gtkgui/ui/uploads.ui:146
 msgid "Clear All Finished/Cancelled Uploads"
-msgstr ""
+msgstr "Bersihkan Unggahan Selesai/Batal"
 
 #: pynicotine/gtkgui/ui/uploads.ui:177
 msgid "Clear Specific Uploads"
-msgstr ""
+msgstr "Bersihkan Unggahan Spesifik"
 
 #: pynicotine/gtkgui/ui/userbrowse.ui:170
 msgid "Save Shares List to Disk"
@@ -7140,23 +7161,23 @@ msgstr ""
 
 #: pynicotine/gtkgui/ui/userbrowse.ui:187
 msgid "Refresh Files"
-msgstr ""
+msgstr "Muat Ulang Berkas"
 
 #: pynicotine/gtkgui/ui/userinfo.ui:127
 msgid "Edit Profile"
-msgstr ""
+msgstr "Ubah Profil"
 
 #: pynicotine/gtkgui/ui/userinfo.ui:175
 msgid "Shared Files"
-msgstr ""
+msgstr "Berkas yang Dibagikan"
 
 #: pynicotine/gtkgui/ui/userinfo.ui:235
 msgid "Upload Speed"
-msgstr ""
+msgstr "Kecepatan Unggah"
 
 #: pynicotine/gtkgui/ui/userinfo.ui:395
 msgid "Add Interests"
-msgstr ""
+msgstr "Tambahkan Minat"
 
 #: pynicotine/gtkgui/ui/userinfo.ui:665
 msgid "_Gift Privileges…"
@@ -7164,7 +7185,7 @@ msgstr ""
 
 #: pynicotine/gtkgui/ui/userinfo.ui:737
 msgid "_Refresh Profile"
-msgstr ""
+msgstr "_Muat Ulang Profil"
 
 #: pynicotine/plugins/core_commands/PLUGININFO:6
 msgid "Nicotine+ Commands"
