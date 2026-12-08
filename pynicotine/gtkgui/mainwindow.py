@@ -45,6 +45,7 @@ from pynicotine.gtkgui.widgets.theme import set_global_style
 from pynicotine.gtkgui.widgets.theme import set_use_header_bar
 from pynicotine.gtkgui.widgets.window import Window
 from pynicotine.logfacility import log
+from pynicotine.slskmessages import MentionType
 from pynicotine.slskmessages import UserStatus
 from pynicotine.utils import humanize
 from pynicotine.utils import open_folder_path
@@ -414,10 +415,10 @@ class MainWindow(Window):
             # Private Chats have a higher priority
             username, (mention_type, mention_keyword) = list(self.privatechat.highlighted_users.items())[-1]
 
-            if mention_type == "self":
+            if mention_type == MentionType.SELF:
                 notification_text = _("Mentioned by %(user)s in Private") % {"user": username}
 
-            elif mention_type == "keyword":
+            elif mention_type == MentionType.KEYWORD:
                 notification_text = _("Keyword %(keyword)s Mentioned by %(user)s in Private") % {
                     "keyword": mention_keyword,
                     "user": username
@@ -431,17 +432,17 @@ class MainWindow(Window):
             # Allow for the possibility the username is not available
             room_name, (username, mention_type, mention_keyword) = list(self.chatrooms.highlighted_rooms.items())[-1]
 
-            if mention_type == "self":
+            if mention_type == MentionType.SELF:
                 notification_text = _("Mentioned by %(user)s in Room %(room)s") % {"user": username, "room": room_name}
 
-            elif mention_type == "keyword":
+            elif mention_type == MentionType.KEYWORD:
                 notification_text = _("Keyword %(keyword)s Mentioned by %(user)s in Room %(room)s") % {
                     "keyword": mention_keyword,
                     "user": username,
                     "room": room_name
                 }
 
-            elif mention_type == "username":
+            elif mention_type == MentionType.USERNAME:
                 notification_text = _("Message by Watched User %(user)s in Room %(room)s") % {
                     "user": mention_keyword,
                     "room": room_name

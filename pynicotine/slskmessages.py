@@ -128,6 +128,13 @@ class MessageType(StrEnum):
     COMMAND = "command"
 
 
+class MentionType(StrEnum):
+    NONE = "none"
+    SELF = "self"
+    KEYWORD = "keyword"
+    USERNAME = "username"
+
+
 class TransferDirection(IntEnum):
     DOWNLOAD = 0
     UPLOAD = 1
@@ -1029,7 +1036,7 @@ class SayChatroom(ServerMessage):
     message: str
     username: str = UNSET
     message_type: MessageType = MessageType.LOCAL
-    mention_type: str | None = None
+    mention_type: MentionType = MentionType.NONE
     mention_keyword: str | None = None
 
     def pack(self) -> bytearray:
@@ -1233,7 +1240,7 @@ class MessageUser(ServerMessage):
     timestamp: int | None = None
     is_new_message: bool = False
     message_type: MessageType = MessageType.LOCAL
-    mention_type: str | None = None
+    mention_type: MentionType = MentionType.NONE
     mention_keyword: str | None = None
 
     def pack(self) -> bytearray:
@@ -3070,7 +3077,7 @@ class GlobalRoomMessage(ServerMessage):
     username: str
     message: str
     message_type: MessageType = MessageType.REMOTE
-    mention_type: str | None = None
+    mention_type: MentionType = MentionType.NONE
     mention_keyword: str | None = None
 
     @classmethod

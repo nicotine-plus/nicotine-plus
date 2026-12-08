@@ -22,6 +22,7 @@ from pynicotine.slskmessages import (
     LeaveGlobalRoom,
     LeaveRoom,
     Login,
+    MentionType,
     MessageType,
     RemoveRoomOperator,
     RemoveRoomMember,
@@ -557,15 +558,15 @@ class ChatRooms:
 
         return MessageType.REMOTE
 
-    def get_mention_type(self, username: str, message: str):
+    def get_mention_type(self, username: str, message: str) -> tuple[MentionType, str | None]:
 
         message_lower = message.lower()
 
         if core.users.login_username and find_whole_word(core.users.login_username.lower(), message_lower) > -1:
-            return "self", core.users.login_username
+            return MentionType.SELF, core.users.login_username
 
         if not config.sections["words"]["watch_keywords"]:
-            return None, None
+            return MentionType.NONE, None
 
         username_lower = username.lower()
 
@@ -576,12 +577,12 @@ class ChatRooms:
                 continue
 
             if find_whole_word(word_lower, message_lower) > -1:
-                return "keyword", word
+                return MentionType.KEYWORD, word
 
             if word_lower == username_lower:
-                return "username", username
+                return MentionType.USERNAME, username
 
-        return None, None
+        return MentionType.NONE, None
 
     def _say_chat_room(self, msg: SayChatroom, is_global: bool = False) -> None:
         """Server code 13."""

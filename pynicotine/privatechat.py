@@ -18,6 +18,7 @@ from pynicotine.slskmessages import (
     GetPeerAddress,
     GetUserStatus,
     Login,
+    MentionType,
     MessageAcked,
     MessageType,
     MessageUser,
@@ -376,15 +377,15 @@ class PrivateChat:
 
         return MessageType.REMOTE
 
-    def get_mention_type(self, message: str):
+    def get_mention_type(self, message: str) -> tuple[MentionType, str | None]:
 
         message_lower = message.lower()
 
         if core.users.login_username and find_whole_word(core.users.login_username.lower(), message_lower) > -1:
-            return "self", core.users.login_username
+            return MentionType.SELF, core.users.login_username
 
         if not config.sections["words"]["watch_keywords"]:
-            return None, None
+            return MentionType.NONE, None
 
         for word in config.sections["words"]["keywords"]:
             word_lower = word.strip().lower()
@@ -393,9 +394,9 @@ class PrivateChat:
                 continue
 
             if find_whole_word(word_lower, message_lower) > -1:
-                return "keyword", word
+                return MentionType.KEYWORD, word
 
-        return None, None
+        return MentionType.NONE, None
 
     def _message_user(self, msg: MessageUser, queued_message: bool = False) -> None:
         """Server code 22."""
