@@ -77,7 +77,6 @@ from pynicotine.slskmessages import (
     InternalMessage,
     Login,
     MessageParser,
-    MessageType,
     PossibleParents,
     ParentMinSpeed,
     ParentSpeedRatio,
@@ -93,6 +92,7 @@ from pynicotine.slskmessages import (
     SetUploadLimit,
     SetWaitPort,
     SharedFileListResponse,
+    SlskMessageType,
     UnwatchUser,
     UploadFile,
     UserInfoResponse,
@@ -2835,18 +2835,20 @@ class NetworkThread(Thread):
             if not self._should_process_queue:
                 return
 
+            if isinstance(msg, InternalMessage):
+                log.add_msg_contents(msg, is_outgoing=True)
+                self._process_internal_messages(msg)
+                continue
+
             msg_type = msg.TYPE
             process_func = None
             sock = None
 
-            if msg_type == MessageType.INIT:
+            if msg_type == SlskMessageType.INIT:
                 process_func = self._process_peer_init_output
                 sock = msg.sock
 
-            elif msg_type == MessageType.INTERNAL:
-                process_func = self._process_internal_messages
-
-            elif msg_type == MessageType.PEER:
+            elif msg_type == SlskMessageType.PEER:
                 process_func = self._process_peer_output
                 sock = msg.sock
 
@@ -2854,11 +2856,11 @@ class NetworkThread(Thread):
                     self._send_message_to_peer(msg.username, msg)
                     continue
 
-            elif msg_type == MessageType.DISTRIBUTED:
+            elif msg_type == SlskMessageType.DISTRIBUTED:
                 process_func = self._process_distrib_output
                 sock = msg.sock
 
-            elif msg_type == MessageType.FILE:
+            elif msg_type == SlskMessageType.FILE:
                 process_func = self._process_file_output
                 sock = msg.sock
 
@@ -2866,7 +2868,7 @@ class NetworkThread(Thread):
                     self._send_message_to_peer(msg.username, msg)
                     continue
 
-            elif msg_type == MessageType.SERVER:
+            elif msg_type == SlskMessageType.SERVER:
                 if not self._is_outgoing_server_message_permitted(msg):
                     # Messages from the main thread may arrive while we're connecting
                     # to the server, before we've started the login process, e.g. when

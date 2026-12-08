@@ -22,6 +22,7 @@ from pynicotine.slskmessages import (
     LeaveGlobalRoom,
     LeaveRoom,
     Login,
+    MessageType,
     RemoveRoomOperator,
     RemoveRoomMember,
     RoomList,
@@ -219,7 +220,7 @@ class ChatRooms:
     def clear_room_messages(self, room_name) -> None:
         events.emit("clear-room-messages", room_name)
 
-    def echo_message(self, room_name, message, message_type="local") -> None:
+    def echo_message(self, room_name, message, message_type: MessageType | str = MessageType.LOCAL) -> None:
         events.emit("echo-room-message", room_name, message, message_type)
 
     def send_message(self, room_name, message) -> None:
@@ -546,15 +547,15 @@ class ChatRooms:
             self.update_completions()
             core.privatechat.update_completions()
 
-    def get_message_type(self, username: str, message: str) -> str:
+    def get_message_type(self, username: str, message: str) -> MessageType:
 
         if message.startswith("/me "):
-            return "action"
+            return MessageType.ACTION
 
         if username == core.users.login_username:
-            return "local"
+            return MessageType.LOCAL
 
-        return "remote"
+        return MessageType.REMOTE
 
     def get_mention_type(self, username: str, message: str):
 
@@ -618,7 +619,7 @@ class ChatRooms:
 
         message = msg.message
         msg.message_type = self.get_message_type(username, message)
-        is_action_message = (msg.message_type == "action")
+        is_action_message = (msg.message_type == MessageType.ACTION)
         msg.mention_type, msg.mention_keyword = self.get_mention_type(username, message)
 
         if is_action_message:

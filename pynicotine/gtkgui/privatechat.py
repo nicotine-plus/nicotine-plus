@@ -24,6 +24,7 @@ from pynicotine.gtkgui.widgets.textentry import TextSearchBar
 from pynicotine.gtkgui.widgets.textview import ChatView
 from pynicotine.gtkgui.widgets.theme import add_css_class
 from pynicotine.logfacility import log
+from pynicotine.slskmessages import MessageType
 from pynicotine.slskmessages import UserStatus
 
 
@@ -559,7 +560,7 @@ class PrivateChat:
         if not is_outgoing_message and not is_new_message:
             if not self.offline_message:
                 self.chat_view.add_line(
-                    _("* Messages sent while you were offline"), message_type="hilite",
+                    _("* Messages sent while you were offline"), message_type=MessageType.HILITE,
                     timestamp_format=timestamp_format
                 )
                 self.offline_message = True
@@ -568,7 +569,7 @@ class PrivateChat:
             self.offline_message = False
 
         if mention_type is not None:
-            message_type = "hilite"
+            message_type = MessageType.HILITE
 
         self.chat_view.add_line(
             message, message_type=message_type, timestamp=timestamp, timestamp_format=timestamp_format,
@@ -579,7 +580,7 @@ class PrivateChat:
 
     def echo_private_message(self, message, message_type):
 
-        if message_type != "command":
+        if message_type != MessageType.COMMAND:
             timestamp_format = config.sections["logging"]["private_timestamp"]
         else:
             timestamp_format = None

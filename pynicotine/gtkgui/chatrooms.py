@@ -34,6 +34,7 @@ from pynicotine.gtkgui.widgets.theme import add_css_class
 from pynicotine.gtkgui.widgets.theme import get_flag_icon_name
 from pynicotine.gtkgui.widgets.treeview import TreeView
 from pynicotine.logfacility import log
+from pynicotine.slskmessages import MessageType
 from pynicotine.slskmessages import RoomType
 from pynicotine.slskmessages import UserStats
 from pynicotine.slskmessages import UserStatus
@@ -974,11 +975,11 @@ class ChatRoom:
         mention_type = msg.mention_type
         mention_keyword = msg.mention_keyword
 
-        if message_type != "local":
+        if message_type != MessageType.LOCAL:
             self._show_notification(room_name, username, message, mention_type, mention_keyword)
 
         if mention_type is not None:
-            message_type = "hilite"
+            message_type = MessageType.HILITE
 
         self.chat_view.add_line(
             message, message_type=message_type, room_name=room_name if self.is_global else None, username=username,
@@ -990,7 +991,7 @@ class ChatRoom:
 
     def echo_room_message(self, message, message_type):
 
-        if message_type != "command":
+        if message_type != MessageType.COMMAND:
             timestamp_format = config.sections["logging"]["rooms_timestamp"]
         else:
             timestamp_format = None
