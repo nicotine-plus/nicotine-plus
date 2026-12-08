@@ -41,7 +41,7 @@ from pynicotine.gtkgui.widgets.theme import remove_css_class
 from pynicotine.gtkgui.widgets.treeview import TreeView
 from pynicotine.gtkgui.widgets.treeview import create_grouping_menu
 from pynicotine.logfacility import log
-from pynicotine.search import ResultFilterMode, SearchMode
+from pynicotine.search import SearchMode
 from pynicotine.shares import FileTypes
 from pynicotine.slskmessages import FileAttributes
 from pynicotine.utils import factorize
@@ -117,12 +117,13 @@ class Searches(IconNotebook):
 
         for event_name, callback in (
             ("add-search", self.add_search),
-            ("add-wish", self.update_wish_button),
+            ("add-wish", self.add_wish),
             ("clear-wish-filters", self.update_wish_filters),
             ("file-search-response", self.file_search_response),
             ("quit", self.quit),
             ("remove-search", self.remove_search),
-            ("remove-wish", self.update_wish_button),
+            ("remove-wish", self.remove_wish),
+            ("rename-wish", self.rename_wish),
             ("search-failed", self.search_failed),
             ("show-search", self.show_search),
             ("update-wish-filters", self.update_wish_filters)
@@ -360,7 +361,17 @@ class Searches(IconNotebook):
 
         page.file_search_response(msg)
 
-    def update_wish_filters(self, wish):
+    def add_wish(self, wish, _search):
+        self.update_wish_button(wish)
+
+    def rename_wish(self, current_wish, new_wish, _search):
+        self.update_wish_button(current_wish)
+        self.update_wish_button(new_wish)
+
+    def remove_wish(self, wish):
+        self.update_wish_button(wish)
+
+    def update_wish_filters(self, wish, _search):
 
         for page in self.pages.values():
             if page.mode == SearchMode.WISHLIST and page.text == wish:
@@ -425,12 +436,12 @@ class Search:
             self.filter_file_size_entry,
             self.filter_file_type_container,
             self.filter_file_type_entry,
-            self.filter_free_slot_button,
             self.filter_include_container,
             self.filter_include_entry,
             self.filter_length_container,
             self.filter_length_entry,
             self.filter_public_files_button,
+            self.filter_slot_available_button,
             self.filters_button,
             self.filters_container,
             self.filters_label,
@@ -463,7 +474,7 @@ class Search:
         self.filters_undo = self.FILTERS_EMPTY
         self.populating_filters = False
         self.refiltering = False
-        self.num_active_filters = 0
+        self.num_enabled_filters = 0
         self.num_results_found = 0
         self.num_results_visible = 0
 
@@ -679,7 +690,7 @@ class Search:
 
         # Filter button widgets
         self.filter_buttons = {
-            "filterslot": self.filter_free_slot_button,
+            "filterslot": self.filter_slot_available_button,
             "filterpublic": self.filter_public_files_button
         }
 
@@ -782,8 +793,8 @@ class Search:
         if self.mode == SearchMode.WISHLIST:
             search = core.search.wishlist.get(self.text)
 
-            if search is not None and search.filter_mode == ResultFilterMode.CUSTOM:
-                sfilter = search.custom_filters
+            if search is not None and search.active_filters is not None:
+                sfilter = search.active_filters.serialize()
 
         if not sfilter:
             return
@@ -1288,7 +1299,7 @@ class Search:
 
     def check_filter(self, row):
 
-        if self.num_active_filters <= 0:
+        if self.num_enabled_filters <= 0:
             return True
 
         for filter_id, (filter_value, _h_filter_value) in self.filters.items():
@@ -1326,15 +1337,15 @@ class Search:
 
     def update_result_filters_label(self):
 
-        if self.num_active_filters > 0:
-            label = _("_Result Filters [%d]") % self.num_active_filters
+        if self.num_enabled_filters > 0:
+            label = _("_Result Filters [%d]") % self.num_enabled_filters
         else:
             label = _("_Result Filters")
 
         self.filters_label.set_label(label)
         self.filters_button.set_tooltip_text(
-            ngettext("%(num)s Active Filter", "%(num)s Active Filters", self.num_active_filters) % {
-                "num": self.num_active_filters
+            ngettext("%(num)s Filter Enabled", "%(num)s Filters Enabled", self.num_enabled_filters) % {
+                "num": self.num_enabled_filters
             }
         )
 
@@ -1423,7 +1434,7 @@ class Search:
         for _filter_value, h_filter_value in self.filters.values():
             filters.append(h_filter_value)
 
-        core.search.update_wish_filters(self.text, *filters)
+        core.search.set_custom_filters(self.text, *filters)
 
         self.store_filters_button.set_sensitive(False)
 
@@ -1990,7 +2001,7 @@ class Search:
         filter_country_str = self.filter_country_combobox.get_text().strip()
         filter_file_type_str = self.filter_file_type_combobox.get_text().strip()
         filter_length_str = self.filter_length_combobox.get_text().strip()
-        filter_free_slot = self.filter_free_slot_button.get_active()
+        filter_slot_available = self.filter_slot_available_button.get_active()
         filter_public = self.filter_public_files_button.get_active()
 
         # Include/exclude text
@@ -2051,7 +2062,7 @@ class Search:
             "filterout": (filter_out, filter_out_str),
             "filtersize": (filter_size, filter_size_str),
             "filterbr": (filter_bitrate, filter_bitrate_str),
-            "filterslot": (filter_free_slot, filter_free_slot),
+            "filterslot": (filter_slot_available, filter_slot_available),
             "filtercc": (filter_country, filter_country_str),
             "filtertype": (filter_file_type, filter_file_type_str),
             "filterlength": (filter_length, filter_length_str),
@@ -2070,7 +2081,7 @@ class Search:
             # Filters active, enable Clear Filters
             self.filters_undo = self.FILTERS_EMPTY
 
-        self.num_active_filters = 0
+        self.num_enabled_filters = 0
 
         # Add filters to history
         for filter_id, (_value, h_value) in filters.items():
@@ -2081,7 +2092,7 @@ class Search:
                 continue
 
             self.push_history(filter_id, h_value)
-            self.num_active_filters += 1
+            self.num_enabled_filters += 1
 
         # Apply the new filters
         self.filters = filters

@@ -3,6 +3,8 @@
 
 import time
 
+from dataclasses import fields
+
 from gi.repository import GObject
 
 from pynicotine.config import config
@@ -23,15 +25,15 @@ class WishList(Dialog):
 
     FILTERED_ICON_NAME = "edit-find-replace-symbolic"
     FILTER_LABELS = {
-        _("Include:"): 0,
-        _("Exclude:"): 1,
-        _("File Type:"): 6,
-        _("Size:"): 2,
-        _("Bitrate:"): 3,
-        _("Duration:"): 7,
-        _("Country Code:"): 5,
-        _("Upload Slot Available"): 4,
-        _("Public Files"): 8
+        "filter_in": _("Include:"),
+        "filter_out": _("Exclude:"),
+        "file_type": _("File Type:"),
+        "size": _("Size:"),
+        "bitrate": _("Bitrate:"),
+        "length": _("Duration:"),
+        "country": _("Country Code:"),
+        "slot_available": _("Upload Slot Available"),
+        "is_public": _("Public Files")
     }
 
     def __init__(self, application):
@@ -77,9 +79,9 @@ class WishList(Dialog):
                     "column_type": "icon",
                     "title": _("Custom Filters"),
                     "width": 25,
-                    "sort_column": "active_filters_data",
+                    "sort_column": "enabled_filters_data",
                     "hide_header": True,
-                    "sensitive_column": "active_filters_data",
+                    "sensitive_column": "enabled_filters_data",
                     "tooltip_callback": self.on_custom_filters_tooltip
                 },
                 "added": {
@@ -92,15 +94,15 @@ class WishList(Dialog):
 
                 # Hidden data columns
                 "added_data": {"data_type": GObject.TYPE_UINT64},
-                "active_filters_data": {"data_type": GObject.TYPE_INT}
+                "enabled_filters_data": {"data_type": GObject.TYPE_UINT}
             }
         )
         self.default_text = ""
 
         self.list_view.freeze()
 
-        for search_item in core.search.wishlist.values():
-            self.add_wish(search_item.term, select=False)
+        for wish, search in core.search.wishlist.items():
+            self.add_wish(wish, search, select=False)
 
         self.list_view.unfreeze()
 
@@ -125,6 +127,7 @@ class WishList(Dialog):
             ("add-wish", self.add_wish),
             ("clear-wish-filters", self.clear_wish_filters),
             ("remove-wish", self.remove_wish),
+            ("rename-wish", self.rename_wish),
             ("update-wish-filters", self.update_wish_filters)
         ):
             events.connect(event_name, callback)
@@ -136,15 +139,9 @@ class WishList(Dialog):
 
         super().destroy()
 
-    def add_wish(self, wish, select=True):
+    def add_wish(self, wish, search, select=True):
 
-        search = core.search.wishlist[wish]
-        icon_name = ""
-        num_active_filters = -1
-
-        if search.filter_mode == ResultFilterMode.CUSTOM:
-            icon_name = self.FILTERED_ICON_NAME
-            num_active_filters = search.num_active_filters
+        icon_name = self.FILTERED_ICON_NAME if search.filter_mode == ResultFilterMode.CUSTOM else ""
 
         self.list_view.add_row([
             search.auto_search,
@@ -152,8 +149,12 @@ class WishList(Dialog):
             icon_name,
             time.strftime("%x", time.localtime(search.time_added)),
             search.time_added,
-            num_active_filters
+            search.num_enabled_filters
         ], select_row=select)
+
+    def rename_wish(self, current_wish, new_wish, search):
+        self.remove_wish(current_wish)
+        self.add_wish(new_wish, search)
 
     def remove_wish(self, wish):
 
@@ -162,25 +163,23 @@ class WishList(Dialog):
         if iterator is not None:
             self.list_view.remove_row(iterator)
 
-    def update_wish_filters(self, wish):
+    def update_wish_filters(self, wish, search):
 
         iterator = self.list_view.iterators.get(wish)
 
         if iterator is None:
             return
 
-        search = core.search.wishlist[wish]
-
         self.list_view.set_row_value(iterator, "filtered", self.FILTERED_ICON_NAME)
-        self.list_view.set_row_value(iterator, "active_filters_data", search.num_active_filters)
+        self.list_view.set_row_value(iterator, "enabled_filters_data", search.num_enabled_filters)
 
-    def clear_wish_filters(self, wish):
+    def clear_wish_filters(self, wish, _search):
 
         iterator = self.list_view.iterators.get(wish)
 
         if iterator is not None:
             self.list_view.set_row_value(iterator, "filtered", "")
-            self.list_view.set_row_value(iterator, "active_filters_data", -1)
+            self.list_view.set_row_value(iterator, "enabled_filters_data", 0)
 
     def select_wish(self, wish):
 
@@ -192,23 +191,29 @@ class WishList(Dialog):
     def on_custom_filters_tooltip(self, treeview, iterator):
 
         wish = treeview.get_row_value(iterator, "wish")
-        num_active_filters = treeview.get_row_value(iterator, "active_filters_data")
+        num_enabled_filters = treeview.get_row_value(iterator, "enabled_filters_data")
         search = core.search.wishlist.get(wish)
-        tooltip_text = _("Custom Filters Enabled (%(num)s Active)") % {"num": num_active_filters}
+        tooltip_text = ngettext(
+            "Custom Filters Active (%(num)s Enabled)",
+            "Custom Filters Active (%(num)s Enabled)",
+            num_enabled_filters
+        ) % {"num": num_enabled_filters}
 
         if search is None:
             return tooltip_text
 
-        for label, index in self.FILTER_LABELS.items():
-            try:
-                value = search.custom_filters[index]
+        active_filters = search.active_filters
 
-            except IndexError:
-                continue
+        if active_filters is None:
+            return tooltip_text
+
+        for field in fields(active_filters):
+            value = getattr(active_filters, field.name)
 
             if not value:
                 continue
 
+            label = self.FILTER_LABELS.get(field.name, field.name)
             tooltip_text += "\n"
 
             if isinstance(value, bool):
@@ -225,12 +230,9 @@ class WishList(Dialog):
 
         enabled = not list_view.get_row_value(iterator, "enabled")
         wish = list_view.get_row_value(iterator, "wish")
-        search = core.search.wishlist.get(wish)
+        core.search.set_auto_search_enabled(wish, enabled)
 
         list_view.set_row_value(iterator, "enabled", enabled)
-
-        if search is not None:
-            search.auto_search = enabled
 
     def on_add_wish_response(self, dialog, _response_id, _data):
 
@@ -275,28 +277,16 @@ class WishList(Dialog):
         if not wish:
             return
 
-        old_filters = []
-
         if wish != old_wish:
-            old_search = core.search.wishlist[old_wish]
-
-            if enable_filters:
-                old_filters = old_search.custom_filters
-
-            core.search.remove_wish(old_wish)
-            core.search.add_wish(wish)
+            core.search.rename_wish(old_wish, wish)
 
         iterator = self.list_view.iterators[wish]
-        search = core.search.wishlist[wish]
-
-        search.auto_search = auto_search
-        search.filter_mode = ResultFilterMode.CUSTOM if enable_filters else ResultFilterMode.NONE
-        search.custom_filters = old_filters
+        num_enabled_filters = core.search.set_custom_filters_enabled(wish, enable_filters)
+        core.search.set_auto_search_enabled(wish, auto_search)
 
         self.list_view.set_row_value(iterator, "enabled", auto_search)
         self.list_view.set_row_value(iterator, "filtered", self.FILTERED_ICON_NAME if enable_filters else "")
-        self.list_view.set_row_value(
-            iterator, "active_filters_data", search.num_active_filters if enable_filters else -1)
+        self.list_view.set_row_value(iterator, "enabled_filters_data", num_enabled_filters)
 
         self.select_wish(wish)
 
@@ -306,10 +296,14 @@ class WishList(Dialog):
             old_enabled = self.list_view.get_row_value(iterator, "enabled")
             old_wish = self.list_view.get_row_value(iterator, "wish")
             filtered = bool(self.list_view.get_row_value(iterator, "filtered"))
-            num_active_filters = max(0, self.list_view.get_row_value(iterator, "active_filters_data"))
+            num_enabled_filters = self.list_view.get_row_value(iterator, "enabled_filters_data")
 
             default_filters = _("Default filters") if config.sections["searches"]["enablefilters"] else _("No filters")
-            custom_filters = _("Custom filters (%(num)s active)") % {"num": num_active_filters}
+            custom_filters = ngettext(
+                "Custom filters (%(num)s enabled)",
+                "Custom filters (%(num)s enabled)",
+                num_enabled_filters
+            ) % {"num": num_enabled_filters}
 
             EntryDialog(
                 application=self.application,
@@ -352,16 +346,13 @@ class WishList(Dialog):
 
         for iterator in self.list_view.get_selected_rows():
             wish = self.list_view.get_row_value(iterator, "wish")
-            core.search.clear_wish_filters(wish)
+            core.search.clear_custom_filters(wish)
 
     def on_reset_seen_results(self, *_args):
 
         for iterator in self.list_view.get_selected_rows():
             wish = self.list_view.get_row_value(iterator, "wish")
-            search = core.search.wishlist.get(wish)
-
-            if search is not None:
-                search.ignored_users.clear()
+            core.search.clear_ignored_users(wish)
 
     def on_remove_wish(self, *_args):
 
