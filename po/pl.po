@@ -6,8 +6,8 @@ msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-12-08 22:50+0200\n"
-"PO-Revision-Date: 2026-09-13 16:12+0000\n"
-"Last-Translator: Matthaiks <kitynska@gmail.com>\n"
+"PO-Revision-Date: 2026-12-09 01:14+0000\n"
+"Last-Translator: Matthaiks <kityn@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Polish <https://hosted.weblate.org/projects/nicotine-plus/"
 "nicotine-plus/pl/>\n"
 "Language: pl\n"
@@ -16,7 +16,7 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=3; plural=(n==1 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 "
 "|| n%100>=20) ? 1 : 2);\n"
-"X-Generator: Weblate 2026.10.dev0\n"
+"X-Generator: Weblate 2026.12.2.dev0\n"
 
 #: data/org.nicotine_plus.Nicotine.desktop.in:4
 msgid "Soulseek Client"
@@ -2552,29 +2552,29 @@ msgid "Reset Filters"
 msgstr "Zresetuj filtry"
 
 #: pynicotine/gtkgui/dialogs/wishlist.py:197
-#, fuzzy, python-format
+#, python-format
 msgid "Custom Filters Active (%(num)s Enabled)"
 msgid_plural "Custom Filters Active (%(num)s Enabled)"
-msgstr[0] "Filtry niestandardowe (aktywne: %(num)s)"
-msgstr[1] "Filtry niestandardowe (aktywne: %(num)s)"
-msgstr[2] "Filtry niestandardowe (aktywne: %(num)s)"
+msgstr[0] "Filtry niestandardowe aktywne (%(num)s włączony)"
+msgstr[1] "Filtry niestandardowe aktywne (%(num)s włączone)"
+msgstr[2] "Filtry niestandardowe aktywne (%(num)s włączonych)"
 
 #: pynicotine/gtkgui/dialogs/wishlist.py:222
 #: pynicotine/plugins/core_commands/__init__.py:312
 #: pynicotine/plugins/core_commands/__init__.py:561
 #: pynicotine/plugins/core_commands/__init__.py:652
 #: pynicotine/plugins/core_commands/__init__.py:672
-#, fuzzy, python-format
+#, python-format
 msgid "• %(item)s"
-msgstr "• %(filter)s %(value)s"
+msgstr "• %(item)s"
 
 #: pynicotine/gtkgui/dialogs/wishlist.py:222
 #: pynicotine/plugins/core_commands/__init__.py:561
 #: pynicotine/plugins/core_commands/__init__.py:652
 #: pynicotine/plugins/core_commands/__init__.py:672
-#, fuzzy, python-format
+#, python-format
 msgid "%(field)s %(value)s"
-msgstr "• %(filter)s %(value)s"
+msgstr "%(field)s %(value)s"
 
 #: pynicotine/gtkgui/dialogs/wishlist.py:261
 msgid "Add Wishes"
@@ -2600,12 +2600,12 @@ msgid "Default filters"
 msgstr "Filtry domyślne"
 
 #: pynicotine/gtkgui/dialogs/wishlist.py:303
-#, fuzzy, python-format
+#, python-format
 msgid "Custom filters (%(num)s enabled)"
 msgid_plural "Custom filters (%(num)s enabled)"
-msgstr[0] "Filtry niestandardowe (aktywne: %(num)s)"
-msgstr[1] "Filtry niestandardowe (aktywne: %(num)s)"
-msgstr[2] "Filtry niestandardowe (aktywne: %(num)s)"
+msgstr[0] "Filtry niestandardowe (%(num)s włączony)"
+msgstr[1] "Filtry niestandardowe (%(num)s włączone)"
+msgstr[2] "Filtry niestandardowe (%(num)s włączonych)"
 
 #: pynicotine/gtkgui/dialogs/wishlist.py:310
 msgid "Edit Wish"
@@ -3090,12 +3090,12 @@ msgid "_Result Filters"
 msgstr "_Filtrowanie wyników"
 
 #: pynicotine/gtkgui/search.py:1347
-#, fuzzy, python-format
+#, python-format
 msgid "%(num)s Filter Enabled"
 msgid_plural "%(num)s Filters Enabled"
-msgstr[0] "%(num)s wybrany plik"
-msgstr[1] "%(num)s wybrane pliki"
-msgstr[2] "%(num)s wybranych plików"
+msgstr[0] "%(num)s filtr włączony"
+msgstr[1] "%(num)s filtry włączone"
+msgstr[2] "%(num)s filtrów włączonych"
 
 #: pynicotine/gtkgui/search.py:1401
 msgid "Add Wi_sh"
@@ -3120,7 +3120,7 @@ msgstr "Wyniki"
 
 #: pynicotine/gtkgui/search.py:1644
 msgid "Download _File"
-msgstr "Pobierz _pliki"
+msgstr "Pobierz _plik"
 
 #: pynicotine/gtkgui/search.py:1644
 msgid "Download _Files"
@@ -3343,9 +3343,9 @@ msgstr ""
 "udostępnia lub robi to prywatnie."
 
 #: pynicotine/gtkgui/userbrowse.py:621
-#, fuzzy, python-format
+#, python-format
 msgid "Failed to load shares from disk: %(error)s"
-msgstr "Nie udało się załadować udostępnionych zasobów z dysku: %(error)s"
+msgstr "Nie udało się wczytać zasobów udostępnionych z dysku: %(error)s"
 
 #: pynicotine/gtkgui/userbrowse.py:625 pynicotine/gtkgui/userinfo.py:539
 msgid "Cannot request information from the user, since they are offline"
@@ -3534,7 +3534,7 @@ msgstr "Przywileje prezentowe"
 
 #: pynicotine/gtkgui/widgets/dialogs.py:308
 msgid "_Dismiss"
-msgstr ""
+msgstr "_Odrzuć"
 
 #: pynicotine/gtkgui/widgets/dialogs.py:501
 msgid "_Yes"
@@ -3685,12 +3685,11 @@ msgstr "Wyślij wiadomość…"
 
 #: pynicotine/gtkgui/widgets/textentry.py:25
 msgid "Run command…"
-msgstr ""
+msgstr "Uruchom polecenie…"
 
 #: pynicotine/gtkgui/widgets/textentry.py:72
-#, fuzzy
 msgid "Command Help"
-msgstr "Komenda"
+msgstr "Pomoc dotycząca poleceń"
 
 #: pynicotine/gtkgui/widgets/textentry.py:441
 msgid "Find Previous Match"
@@ -5072,36 +5071,33 @@ msgid "Search a user's shared files"
 msgstr "Wyszukiwanie wśród plików udostępnionych przez użytkownika"
 
 #: pynicotine/plugins/core_commands/__init__.py:261
-#, fuzzy
 msgid "Manage plugin"
-msgstr "Zarządzaj wtyczkami"
+msgstr "Zarządzaj wtyczką"
 
 #: pynicotine/plugins/core_commands/__init__.py:268
-#, fuzzy
 msgid "List installed plugins"
-msgstr "Zainstalowane wtyczki:"
+msgstr "Wyświetl listę zainstalowanych wtyczek"
 
 #: pynicotine/plugins/core_commands/__init__.py:293
-#, fuzzy, python-format
+#, python-format
 msgid "%(num)s available command:"
 msgid_plural "%(num)s available commands:"
-msgstr[0] "Zestawienie %(num)s dostępnego polecenia:"
-msgstr[1] "Zestawienie %(num)s dostępnych poleceń:"
-msgstr[2] "Zestawienie %(num)s dostępnych poleceń:"
+msgstr[0] "%(num)s polecenie dostępne:"
+msgstr[1] "%(num)s polecenia dostępne:"
+msgstr[2] "%(num)s poleceń dostępnych:"
 
 #: pynicotine/plugins/core_commands/__init__.py:301
-#, fuzzy, python-format
+#, python-format
 msgid "%(num)s available command matching \"%(query)s\":"
 msgid_plural "%(num)s available commands matching \"%(query)s\":"
-msgstr[0] ""
-"Zestawienie %(num)s dostępnego polecenia pasującego do \"%(query)s\":"
-msgstr[1] "Zestawienie %(num)s dostępnych poleceń pasujących do \"%(query)s\":"
-msgstr[2] "Zestawienie %(num)s dostępnych poleceń pasujących do \"%(query)s\":"
+msgstr[0] "%(num)s dostępne polecenie pasujące do „%(query)s”:"
+msgstr[1] "%(num)s dostępne polecenia pasujące do „%(query)s”:"
+msgstr[2] "%(num)s dostępnych poleceń pasujących do „%(query)s”:"
 
 #: pynicotine/plugins/core_commands/__init__.py:312
-#, fuzzy, python-format
+#, python-format
 msgid "%(field)s  -  %(value)s"
-msgstr "• %(filter)s %(value)s"
+msgstr "%(field)s  -  %(value)s"
 
 #: pynicotine/plugins/core_commands/__init__.py:318
 #, python-format
@@ -5151,29 +5147,26 @@ msgstr "Nieignorowany %s"
 
 #: pynicotine/plugins/core_commands/__init__.py:543
 #: pynicotine/plugins/core_commands/__init__.py:582
-#, fuzzy
 msgid "public"
-msgstr "Publiczny"
+msgstr "publiczny"
 
 #: pynicotine/plugins/core_commands/__init__.py:544
 #: pynicotine/plugins/core_commands/__init__.py:583
-#, fuzzy
 msgid "buddy"
-msgstr "Znajomy"
+msgstr "znajomy"
 
 #: pynicotine/plugins/core_commands/__init__.py:545
 #: pynicotine/plugins/core_commands/__init__.py:584
-#, fuzzy
 msgid "trusted"
-msgstr "Zaufany"
+msgstr "zaufany"
 
 #: pynicotine/plugins/core_commands/__init__.py:554
 #, python-format
 msgid "%(num)s share with \"%(permission_level)s\" permission level:"
 msgid_plural "%(num)s shares with \"%(permission_level)s\" permission level:"
-msgstr[0] ""
-msgstr[1] ""
-msgstr[2] ""
+msgstr[0] "%(num)s zasób z poziomem uprawnień „%(permission_level)s”:"
+msgstr[1] "%(num)s zasoby z poziomem uprawnień „%(permission_level)s”:"
+msgstr[2] "%(num)s zasobów z poziomem uprawnień „%(permission_level)s”:"
 
 #: pynicotine/plugins/core_commands/__init__.py:575
 #, python-format
@@ -5181,13 +5174,13 @@ msgid "Cannot share inaccessible folder \"%s\""
 msgstr "Nie można udostępnić niedostępnego folderu \"%s\""
 
 #: pynicotine/plugins/core_commands/__init__.py:578
-#, fuzzy, python-format
+#, python-format
 msgid ""
 "Added share \"%(virtual_name)s\" with \"%(permission_level)s\" permission "
 "level (rescan required)"
 msgstr ""
-"Dodano %(group_name)s udostępnij \"%(virtual_name)s\" (wymagane ponowne "
-"skanowanie)"
+"Dodano zasób „%(virtual_name)s” z poziomem uprawnień „%(permission_level)s” "
+"(wymagane ponowne skanowanie)"
 
 #: pynicotine/plugins/core_commands/__init__.py:594
 #, python-format
@@ -5200,19 +5193,16 @@ msgid "Removed share \"%s\" (rescan required)"
 msgstr "Usunięto udział \"%s\" (wymagane ponowne skanowanie)"
 
 #: pynicotine/plugins/core_commands/__init__.py:620
-#, fuzzy
 msgid "enabled"
-msgstr "Włączony"
+msgstr "włączony"
 
 #: pynicotine/plugins/core_commands/__init__.py:623
-#, fuzzy
 msgid "failed"
-msgstr "Błędne"
+msgstr "błędne"
 
 #: pynicotine/plugins/core_commands/__init__.py:625
-#, fuzzy
 msgid "disabled"
-msgstr "Wyłą_cz"
+msgstr "wyłączony"
 
 #: pynicotine/plugins/core_commands/__init__.py:633
 #, python-format
@@ -5220,9 +5210,8 @@ msgid "No plugin with name \"%s\""
 msgstr "Brak wtyczki o nazwie \"%s\""
 
 #: pynicotine/plugins/core_commands/__init__.py:645
-#, fuzzy
 msgid "Name:"
-msgstr "Nazwa"
+msgstr "nazwa:"
 
 #: pynicotine/plugins/core_commands/__init__.py:646
 #: pynicotine/gtkgui/ui/settings/plugin.ui:220
@@ -5235,22 +5224,20 @@ msgid "Created by:"
 msgstr "Stworzone przez:"
 
 #: pynicotine/plugins/core_commands/__init__.py:648
-#, fuzzy
 msgid "Status:"
-msgstr "Status"
+msgstr "Status:"
 
 #: pynicotine/plugins/core_commands/__init__.py:649
-#, fuzzy
 msgid "Description:"
-msgstr "Własny opis"
+msgstr "Opis:"
 
 #: pynicotine/plugins/core_commands/__init__.py:664
-#, fuzzy, python-format
+#, python-format
 msgid "%(num)s installed plugin:"
 msgid_plural "%(num)s installed plugins:"
-msgstr[0] "Zainstalowane wtyczki:"
-msgstr[1] "Zainstalowane wtyczki:"
-msgstr[2] "Zainstalowane wtyczki:"
+msgstr[0] "%(num)s zainstalowana wtyczka:"
+msgstr[1] "%(num)s zainstalowane wtyczki:"
+msgstr[2] "%(num)s zainstalowanych wtyczek:"
 
 #: pynicotine/pluginsystem.py:443
 msgid "Loading plugin system"
@@ -5677,9 +5664,9 @@ msgid "Saved list of shared files for user '%(user)s' to %(dir)s"
 msgstr "Zapisano listę zasobów plików dla użytkownika '%(user)s' do %(dir)s"
 
 #: pynicotine/userbrowse.py:545
-#, fuzzy, python-format
+#, python-format
 msgid "Cannot save list of shared files to %(filename)s: %(error)s"
-msgstr "Nie można zapisać zdjęcia do %(filename)s: %(error)s"
+msgstr "Nie można zapisać listy udostępnionych plików w %(filename)s: %(error)s"
 
 #: pynicotine/userinfo.py:175
 #, python-format
@@ -5717,12 +5704,11 @@ msgstr "Adres IP użytkownika"
 #: pynicotine/users.py:459
 #, python-format
 msgid "Server Announcement (%(date)s): %(message)s"
-msgstr ""
+msgstr "Ogłoszenie serwera (%(date)s): %(message)s"
 
 #: pynicotine/users.py:463
-#, fuzzy
 msgid "Server Announcement"
-msgstr "Ogłoszenie Soulseek"
+msgstr "Ogłoszenie serwera"
 
 #: pynicotine/users.py:478
 msgid ""
