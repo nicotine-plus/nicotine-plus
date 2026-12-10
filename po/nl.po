@@ -6,7 +6,7 @@ msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-12-08 22:50+0200\n"
-"PO-Revision-Date: 2026-12-09 01:14+0000\n"
+"PO-Revision-Date: 2026-12-10 01:51+0000\n"
 "Last-Translator: Han <han@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Dutch <https://hosted.weblate.org/projects/nicotine-plus/"
 "nicotine-plus/nl/>\n"
@@ -2544,7 +2544,7 @@ msgstr "Filters opnieuw instellen"
 #, python-format
 msgid "Custom Filters Active (%(num)s Enabled)"
 msgid_plural "Custom Filters Active (%(num)s Enabled)"
-msgstr[0] "Aangepaste filters actief (%(num)s ingeschakeld)"
+msgstr[0] "Aangepaste filter actief (%(num)s ingeschakeld)"
 msgstr[1] "Aangepaste filters actief (%(num)s ingeschakeld)"
 
 #: pynicotine/gtkgui/dialogs/wishlist.py:222
@@ -2591,7 +2591,7 @@ msgstr "Standaardfilters"
 #, python-format
 msgid "Custom filters (%(num)s enabled)"
 msgid_plural "Custom filters (%(num)s enabled)"
-msgstr[0] "Aangepaste filters (%(num)s ingeschakeld)"
+msgstr[0] "Aangepaste filter (%(num)s ingeschakeld)"
 msgstr[1] "Aangepaste filters (%(num)s ingeschakeld)"
 
 #: pynicotine/gtkgui/dialogs/wishlist.py:310
