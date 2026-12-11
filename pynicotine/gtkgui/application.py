@@ -76,6 +76,7 @@ class Application:
         self.about = None
         self.fast_configure = None
         self.preferences = None
+        self.plugin_menu = None
         self.plugin_settings = None
         self.chat_history = None
         self.room_list = None
@@ -382,6 +383,80 @@ class Application:
 
         return menu
 
+    def create_plugin_menu(self, *_args):
+
+        from pynicotine.gtkgui.widgets.popupmenu import PopupMenu
+
+        if self.plugin_menu is None:
+            self.plugin_menu = PopupMenu(self)
+
+        has_actions = bool(core.pluginhandler.actions)
+        menu_button = self.plugin_menu.menu_button
+
+        if menu_button is not None:
+            self.plugin_menu.set_menu_button(None)
+
+        self.plugin_menu.clear()
+
+        if not has_actions:
+            self.plugin_menu.add_items(("#" + _("No Plugin Actions"), None))
+
+        for plugin_name, actions in sorted(core.pluginhandler.actions.items()):
+            submenu = PopupMenu(self)
+            has_settings = bool(core.pluginhandler.get_plugin_metasettings(plugin_name))
+
+            try:
+                info = core.pluginhandler.get_plugin_info(plugin_name)
+                human_plugin_name = info.get("Name", plugin_name)
+            except OSError:
+                human_plugin_name = plugin_name
+
+            for data in actions.values():
+                label = data["label"]
+                callback = data["callback"]
+
+                if data.get("context") is not None:
+                    continue
+
+                def on_callback(_action, _state, callback):
+                    callback()
+
+                submenu.add_items(("=" + label, on_callback, callback))
+
+            if has_settings:
+                def on_plugin_settings(_action, _state, plugin_name):
+                    self.on_plugin_settings(plugin_name=plugin_name)
+
+                submenu.add_items(
+                    ("", None),
+                    ("#" + _("Plugin _Settings"), on_plugin_settings, plugin_name)
+                )
+
+            submenu.update_model()
+
+            for data in actions.values():
+                label = data["label"]
+                enabled = data["enabled"]
+
+                submenu.actions[label].set_enabled(enabled)
+
+            self.plugin_menu.add_items((">" + human_plugin_name.replace("_", "__"), submenu))
+
+        self.plugin_menu.add_items(
+            ("", None),
+            ("#" + _("_Manage Plugins"), "app.configure-plugins")
+        )
+
+        self.plugin_menu.update_model()
+
+        if not has_actions:
+            self.plugin_menu.actions[_("No Plugin Actions")].set_enabled(False)
+
+        if menu_button is not None:
+            self.plugin_menu.set_menu_button(menu_button)
+
+        return self.plugin_menu
+
     def _create_window_menu(self):
 
         from pynicotine.gtkgui.widgets.popupmenu import PopupMenu
@@ -419,7 +494,8 @@ class Application:
         menu = PopupMenu(self)
         menu.add_items(
             (">" + _("_File"), self._create_file_menu()),
-            (">" + _("_Shares"), self._create_shares_menu())
+            (">" + _("_Shares"), self._create_shares_menu()),
+            (">" + _("_Plugins"), self.create_plugin_menu())
         )
 
         if (GTK_API_VERSION, GTK_MINOR_VERSION) >= (4, 20) and sys.platform == "darwin":
@@ -644,6 +720,40 @@ class Application:
     def on_user_status(self, msg):
         if msg.username == core.users.login_username:
             self._update_user_status()
+
+    def on_plugin_loaded(self, plugin_name):
+        if plugin_name in core.pluginhandler.actions:
+            self.create_plugin_menu()
+
+    def on_plugin_unloaded(self, _plugin_name):
+        self.create_plugin_menu()
+
+    def on_plugin_action_updated(self, plugin_name, action_id):
+
+        if plugin_name not in core.pluginhandler.actions:
+            return
+
+        if action_id not in core.pluginhandler.actions[plugin_name]:
+            return
+
+        try:
+            info = core.pluginhandler.get_plugin_info(plugin_name)
+            human_plugin_name = info.get("Name", plugin_name)
+        except OSError:
+            human_plugin_name = plugin_name
+
+        human_plugin_name = human_plugin_name.replace("_", "__")
+
+        if human_plugin_name not in self.plugin_menu.items:
+            return
+
+        data = core.pluginhandler.actions[plugin_name][action_id]
+        label = data["label"]
+        enabled = data["enabled"]
+        submenu_model = self.plugin_menu.items[human_plugin_name].get_link("submenu")
+        submenu = next(menu for menu in self.plugin_menu.submenus if menu.model == submenu_model)
+
+        submenu.actions[label].set_enabled(enabled)
 
     # Actions #
 
@@ -1050,6 +1160,10 @@ class Application:
 
         for event_name, callback in (
             ("confirm-quit", self.on_confirm_quit),
+            ("plugin-action-disabled", self.on_plugin_action_updated),
+            ("plugin-action-enabled", self.on_plugin_action_updated),
+            ("plugin-loaded", self.on_plugin_loaded),
+            ("plugin-unloaded", self.on_plugin_unloaded),
             ("invalid-password", self.on_invalid_password),
             ("invalid-username", self.on_invalid_username),
             ("room-invitation-rejected", self.on_room_invitation_rejected),
@@ -1157,6 +1271,9 @@ class Application:
 
         if self.preferences is not None:
             self.preferences.destroy()
+
+        if self.plugin_menu is not None:
+            self.plugin_menu.destroy()
 
         if self.plugin_settings is not None:
             self.plugin_settings.destroy()

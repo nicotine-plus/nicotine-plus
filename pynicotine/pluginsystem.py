@@ -14,6 +14,7 @@ import time
 
 from ast import literal_eval
 from collections import defaultdict
+from dataclasses import dataclass
 from enum import StrEnum
 from zipfile import ZipFile
 
@@ -30,6 +31,16 @@ class CommandInterface(StrEnum):
     CLI = "cli"
 
 
+@dataclass(eq=False)
+class ActionContext:
+    pass
+
+
+@dataclass(eq=False)
+class UserActionContext(ActionContext):
+    username: str
+
+
 returncode = {
     "break": 0,  # don't give other plugins the event, do let n+ process it
     "zap": 1,    # don't give other plugins the event, don't let n+ process it
@@ -42,6 +53,7 @@ class BasePlugin:
     # Attributes that can be modified, see examples in the pynicotine/plugins/ folder
     __publiccommands__ = []
     __privatecommands__ = []
+    actions = {}
     commands = {}
     settings = {}
     metasettings = {}
@@ -64,6 +76,10 @@ class BasePlugin:
 
     def loaded_notification(self):
         # The plugin has finished loaded, commands are registered
+        pass
+
+    def settings_changed_notification(self):
+        # Plugin settings were changed externally
         pass
 
     def disable(self):
@@ -309,6 +325,12 @@ class BasePlugin:
     def output(self, message: str) -> None:
         self.echo_message(message, message_type="command")
 
+    def enable_action(self, action_id: str):
+        self.parent.enable_action(self.internal_name, action_id)
+
+    def disable_action(self, action_id: str):
+        self.parent.disable_action(self.internal_name, action_id)
+
 
 class ResponseThrottle:
     """
@@ -399,13 +421,15 @@ class PluginInstallError(Exception):
 
 
 class PluginHandler:
-    __slots__ = ("plugin_folders", "loaded_plugins", "command_source", "commands",
-                 "internal_plugin_folder", "user_plugin_folder", "_load_now_playing_sender")
+    __slots__ = ("plugin_folders", "actions", "command_source", "commands",
+                 "internal_plugin_folder", "loaded_plugins", "user_plugin_folder",
+                 "_load_now_playing_sender")
 
     def __init__(self, isolated_mode: bool = False):
 
         self.plugin_folders = []
         self.loaded_plugins = {}
+        self.actions = defaultdict(dict)
         self.command_source = None
         self.commands = {
             CommandInterface.CHATROOM: {},
@@ -707,7 +731,34 @@ class PluginHandler:
                                 {"interface": command_interface, "name": plugin.human_name, "command": f"/{command}"})
                         continue
 
-                    command_list[command] = data
+                    command_list[command] = data.copy()
+
+            for action_id, data in plugin.actions.items():
+                invalid_keys = []
+                label = data.get("label")
+                callback = data.get("callback")
+                context = data.get("context")
+
+                if not isinstance(label, str):
+                    invalid_keys.append("label")
+
+                if not callable(callback):
+                    invalid_keys.append("callback")
+
+                if context is not None and not issubclass(context, ActionContext):
+                    invalid_keys.append("context")
+
+                for key in invalid_keys:
+                    log.add(
+                        _("Action %(action)s in plugin %(name)s missing a valid '%(key)s' value"), {
+                            "action": action_id,
+                            "name": plugin.human_name,
+                            "key": key
+                        }
+                    )
+
+                self.actions[plugin_name][action_id] = data.copy()
+                self.actions[plugin_name][action_id]["enabled"] = True
 
             # Legacy commands
             for command_interface, attribute_name, plugin_commands in (
@@ -734,6 +785,8 @@ class PluginHandler:
             log.add(_("Failed to load plugin %(name)s") + "\n%(trace)s",
                     {"name": plugin_name, "trace": format_exc()})
 
+        events.emit("plugin-loaded", plugin_name)
+
     def disable_plugin(self, plugin_name: str, is_permanent: bool = True) -> None:
 
         if plugin_name == "core_commands":
@@ -757,6 +810,8 @@ class PluginHandler:
                     # Remove only if data matches command as defined in this plugin
                     if data and data == command_list.get(command):
                         del command_list[command]
+
+            self.actions.pop(plugin_name, None)
 
             # Legacy commands
             for command_interface, plugin_commands in (
@@ -814,6 +869,8 @@ class PluginHandler:
 
             del self.loaded_plugins[plugin_name]
             del plugin
+
+        events.emit("plugin-unloaded", plugin_name)
 
     def toggle_plugin(self, plugin_name: str) -> None:
 
@@ -936,6 +993,28 @@ class PluginHandler:
             self.reload_plugin(plugin_name)
 
         log.add(_("Restored default settings for plugin %(name)s"), {"name": plugin_human_name})
+
+    def enable_action(self, plugin_name: str, action_id: str) -> None:
+
+        if plugin_name not in self.actions:
+            return
+
+        if action_id not in self.actions[plugin_name]:
+            return
+
+        self.actions[plugin_name][action_id]["enabled"] = True
+        events.emit("plugin-action-enabled", plugin_name, action_id)
+
+    def disable_action(self, plugin_name: str, action_id: str) -> None:
+
+        if plugin_name not in self.actions:
+            return
+
+        if action_id not in self.actions[plugin_name]:
+            return
+
+        self.actions[plugin_name][action_id]["enabled"] = False
+        events.emit("plugin-action-disabled", plugin_name, action_id)
 
     def get_command_list(self, command_interface) -> list[str]:
         """Returns a list of every command and alias available.

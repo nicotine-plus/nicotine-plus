@@ -34,6 +34,19 @@ The process can be repeated later in order to update a plugin.
 
 ## For Developers
 
+### Actions
+
+Actions provide a way to interact with your plugin from the UI. An action
+takes a label and callback function, and is presented as a menu item in the
+global plugin menu. This menu can be accessed from the `Plugins` button next
+to the main menu, or the `Plugins` submenu in the menu bar if header bars
+are disabled.
+
+See the [actions](https://github.com/nicotine-plus/nicotine-plus/tree/HEAD/pynicotine/plugins/examplars/actions/)
+plugin for examples on how to add actions to your plugins.
+
+Actions were introduced in Nicotine+ 3.4.0.
+
 ### Commands
 
 There are three types of commands available:
@@ -47,6 +60,9 @@ By default, commands are grouped under the same name as your plugin.
 
 Until this section is fully documented, see the [core_commands](https://github.com/nicotine-plus/nicotine-plus/tree/HEAD/pynicotine/plugins/core_commands/)
 plugin for examples on how to add commands to your plugins.
+
+The current command system was introduced in Nicotine+ 3.3.0 to make plugins
+usable in headless mode.
 
 ### Events and Notifications
 
