@@ -6,7 +6,7 @@ msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-12-08 22:50+0200\n"
-"PO-Revision-Date: 2026-09-14 15:27+0000\n"
+"PO-Revision-Date: 2026-12-12 03:51+0000\n"
 "Last-Translator: Hosted Weblate user 54392 "
 "<hamburger2048@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Chinese (Simplified Han script) <https://hosted.weblate.org/"
@@ -16,7 +16,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
-"X-Generator: Weblate 2026.10.dev0\n"
+"X-Generator: Weblate 2027.1.0.dev0\n"
 
 #: data/org.nicotine_plus.Nicotine.desktop.in:4
 msgid "Soulseek Client"
@@ -2497,10 +2497,10 @@ msgid "Reset Filters"
 msgstr "重置过滤器"
 
 #: pynicotine/gtkgui/dialogs/wishlist.py:197
-#, fuzzy, python-format
+#, python-format
 msgid "Custom Filters Active (%(num)s Enabled)"
 msgid_plural "Custom Filters Active (%(num)s Enabled)"
-msgstr[0] "自定义筛选器（%(num)s 个活跃）"
+msgstr[0] "活跃的自定义筛选器（已启用 %(num)s 个）"
 
 #: pynicotine/gtkgui/dialogs/wishlist.py:222
 #: pynicotine/plugins/core_commands/__init__.py:312
@@ -2543,10 +2543,10 @@ msgid "Default filters"
 msgstr "默认过滤器"
 
 #: pynicotine/gtkgui/dialogs/wishlist.py:303
-#, fuzzy, python-format
+#, python-format
 msgid "Custom filters (%(num)s enabled)"
 msgid_plural "Custom filters (%(num)s enabled)"
-msgstr[0] "自定义筛选器（%(num)s 个活跃）"
+msgstr[0] "自定义筛选器（%(num)s 个已启用）"
 
 #: pynicotine/gtkgui/dialogs/wishlist.py:310
 msgid "Edit Wish"
@@ -3015,10 +3015,10 @@ msgid "_Result Filters"
 msgstr "_结果过滤"
 
 #: pynicotine/gtkgui/search.py:1347
-#, fuzzy, python-format
+#, python-format
 msgid "%(num)s Filter Enabled"
 msgid_plural "%(num)s Filters Enabled"
-msgstr[0] "已选择 %(num)s 个文件"
+msgstr[0] "已启用 %(num)s 个筛选器"
 
 #: pynicotine/gtkgui/search.py:1401
 msgid "Add Wi_sh"
@@ -3264,7 +3264,7 @@ msgid ""
 msgstr "用户的共享文件列表为空。用户没有共享任何内容，或者共享文件均为私密。"
 
 #: pynicotine/gtkgui/userbrowse.py:621
-#, fuzzy, python-format
+#, python-format
 msgid "Failed to load shares from disk: %(error)s"
 msgstr "从磁盘加载共享失败：%(error)s"
 
@@ -3596,9 +3596,8 @@ msgid "Run command…"
 msgstr ""
 
 #: pynicotine/gtkgui/widgets/textentry.py:72
-#, fuzzy
 msgid "Command Help"
-msgstr "命令"
+msgstr "命令帮助"
 
 #: pynicotine/gtkgui/widgets/textentry.py:441
 msgid "Find Previous Match"
@@ -4974,26 +4973,24 @@ msgid "Search a user's shared files"
 msgstr "搜索用户的共享文件"
 
 #: pynicotine/plugins/core_commands/__init__.py:261
-#, fuzzy
 msgid "Manage plugin"
 msgstr "管理插件"
 
 #: pynicotine/plugins/core_commands/__init__.py:268
-#, fuzzy
 msgid "List installed plugins"
-msgstr "已安装插件："
+msgstr "列出已安装插件"
 
 #: pynicotine/plugins/core_commands/__init__.py:293
-#, fuzzy, python-format
+#, python-format
 msgid "%(num)s available command:"
 msgid_plural "%(num)s available commands:"
-msgstr[0] "列出 %(num)s 个可用命令："
+msgstr[0] "%(num)s 条可用命令："
 
 #: pynicotine/plugins/core_commands/__init__.py:301
-#, fuzzy, python-format
+#, python-format
 msgid "%(num)s available command matching \"%(query)s\":"
 msgid_plural "%(num)s available commands matching \"%(query)s\":"
-msgstr[0] "列出 %(num)s 个匹配“%(query)s”的可用命令："
+msgstr[0] "%(num)s 条匹配“%(query)s”的可用命令："
 
 #: pynicotine/plugins/core_commands/__init__.py:312
 #, python-format
@@ -5048,21 +5045,18 @@ msgstr "已解除忽略 %s"
 
 #: pynicotine/plugins/core_commands/__init__.py:543
 #: pynicotine/plugins/core_commands/__init__.py:582
-#, fuzzy
 msgid "public"
 msgstr "公开"
 
 #: pynicotine/plugins/core_commands/__init__.py:544
 #: pynicotine/plugins/core_commands/__init__.py:583
-#, fuzzy
 msgid "buddy"
-msgstr "好友"
+msgstr "搭档"
 
 #: pynicotine/plugins/core_commands/__init__.py:545
 #: pynicotine/plugins/core_commands/__init__.py:584
-#, fuzzy
 msgid "trusted"
-msgstr "信任的"
+msgstr "信任"
 
 #: pynicotine/plugins/core_commands/__init__.py:554
 #, python-format
@@ -5076,11 +5070,13 @@ msgid "Cannot share inaccessible folder \"%s\""
 msgstr "无法访问文件夹“%s”，无法共享"
 
 #: pynicotine/plugins/core_commands/__init__.py:578
-#, fuzzy, python-format
+#, python-format
 msgid ""
 "Added share \"%(virtual_name)s\" with \"%(permission_level)s\" permission "
 "level (rescan required)"
-msgstr "已添加 %(group_name)s 分享“%(virtual_name)s”（需要重新扫描）"
+msgstr ""
+"添加了 \"%(permission_level)s\" 权限级别的 \"%(virtual_name)s\" 分享 （需重新"
+"扫描）"
 
 #: pynicotine/plugins/core_commands/__init__.py:594
 #, python-format
@@ -5093,19 +5089,16 @@ msgid "Removed share \"%s\" (rescan required)"
 msgstr "已移除共享“%s”（需要重新扫描）"
 
 #: pynicotine/plugins/core_commands/__init__.py:620
-#, fuzzy
 msgid "enabled"
-msgstr "启用"
+msgstr "已启用"
 
 #: pynicotine/plugins/core_commands/__init__.py:623
-#, fuzzy
 msgid "failed"
 msgstr "已失败"
 
 #: pynicotine/plugins/core_commands/__init__.py:625
-#, fuzzy
 msgid "disabled"
-msgstr "禁用(_D)"
+msgstr "已禁用"
 
 #: pynicotine/plugins/core_commands/__init__.py:633
 #, python-format
@@ -5113,9 +5106,8 @@ msgid "No plugin with name \"%s\""
 msgstr "没有名为“%s”的插件"
 
 #: pynicotine/plugins/core_commands/__init__.py:645
-#, fuzzy
 msgid "Name:"
-msgstr "名称"
+msgstr "名称："
 
 #: pynicotine/plugins/core_commands/__init__.py:646
 #: pynicotine/gtkgui/ui/settings/plugin.ui:220
@@ -5128,20 +5120,18 @@ msgid "Created by:"
 msgstr "创作者："
 
 #: pynicotine/plugins/core_commands/__init__.py:648
-#, fuzzy
 msgid "Status:"
-msgstr "状态"
+msgstr "状态："
 
 #: pynicotine/plugins/core_commands/__init__.py:649
-#, fuzzy
 msgid "Description:"
-msgstr "自我描述"
+msgstr "描述："
 
 #: pynicotine/plugins/core_commands/__init__.py:664
-#, fuzzy, python-format
+#, python-format
 msgid "%(num)s installed plugin:"
 msgid_plural "%(num)s installed plugins:"
-msgstr[0] "已安装插件："
+msgstr[0] "%(num)s 个已安装插件："
 
 #: pynicotine/pluginsystem.py:443
 msgid "Loading plugin system"
@@ -5538,9 +5528,9 @@ msgid "Saved list of shared files for user '%(user)s' to %(dir)s"
 msgstr "将用户“%(user)s”的共享文件列表保存到 %(dir)s"
 
 #: pynicotine/userbrowse.py:545
-#, fuzzy, python-format
+#, python-format
 msgid "Cannot save list of shared files to %(filename)s: %(error)s"
-msgstr "图片无法保存到 %(filename)s：%(error)s"
+msgstr "无法保存共享文件列表到 %(filename)s：%(error)s"
 
 #: pynicotine/userinfo.py:175
 #, python-format
@@ -5581,9 +5571,8 @@ msgid "Server Announcement (%(date)s): %(message)s"
 msgstr ""
 
 #: pynicotine/users.py:463
-#, fuzzy
 msgid "Server Announcement"
-msgstr "Soulseek公告"
+msgstr "服务器公告"
 
 #: pynicotine/users.py:478
 msgid ""
