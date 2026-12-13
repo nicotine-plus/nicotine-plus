@@ -410,7 +410,7 @@
                         <property name="height-request">24</property>
                         <property name="hexpand">True</property>
                         <property name="label" translatable="yes">Upload Slot Available</property>
-                        <property name="mnemonic-widget">filter_free_slot_toggle</property>
+                        <property name="mnemonic-widget">filter_slot_available_toggle</property>
                         <property name="visible">True</property>
                         <property name="wrap">True</property>
                         <property name="wrap-mode">word-char</property>
@@ -418,7 +418,7 @@
                       </object>
                     </child>
                     <child>
-                      <object class="GtkSwitch" id="filter_free_slot_toggle">
+                      <object class="GtkSwitch" id="filter_slot_available_toggle">
                         <property name="tooltip-text" translatable="yes">Only show results from users with an available upload slot</property>
                         <property name="valign">center</property>
                         <property name="visible">True</property>

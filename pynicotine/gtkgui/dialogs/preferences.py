@@ -15,6 +15,7 @@ import time
 from datetime import datetime
 
 from gi.repository import Gdk
+from gi.repository import GLib
 from gi.repository import GObject
 from gi.repository import Gtk
 from gi.repository import Pango
@@ -25,7 +26,6 @@ from pynicotine.core import core
 from pynicotine.events import events
 from pynicotine.gtkgui.application import GTK_API_VERSION
 from pynicotine.gtkgui.application import GTK_MINOR_VERSION
-from pynicotine.gtkgui.dialogs.pluginsettings import PluginSettings
 from pynicotine.gtkgui.popovers.portchecker import PortChecker
 from pynicotine.gtkgui.popovers.searchfilterhelp import SearchFilterHelp
 from pynicotine.gtkgui.widgets import ui
@@ -2890,11 +2890,11 @@ class SearchesPage:
             self.filter_exclude_entry,
             self.filter_file_size_entry,
             self.filter_file_type_entry,
-            self.filter_free_slot_toggle,
             self.filter_help_button,
             self.filter_include_entry,
             self.filter_length_entry,
             self.filter_public_files_toggle,
+            self.filter_slot_available_toggle,
             self.max_displayed_results_spinner,
             self.max_sent_results_spinner,
             self.min_search_term_length_spinner,
@@ -2906,6 +2906,9 @@ class SearchesPage:
 
         self.filter_help = SearchFilterHelp(application.preferences)
         self.filter_help.set_menu_button(self.filter_help_button)
+
+        self.search_button_timer_id = None
+        self.filter_button_timer_id = None
 
         self.options = {
             "searches": {
@@ -2920,7 +2923,23 @@ class SearchesPage:
             }
         }
 
+    def remove_search_history_timer(self):
+
+        if self.search_button_timer_id is not None:
+            GLib.Source.remove(self.search_button_timer_id)
+            self.search_button_timer_id = None
+
+    def remove_filter_history_timer(self):
+
+        if self.filter_button_timer_id is not None:
+            GLib.Source.remove(self.filter_button_timer_id)
+            self.filter_button_timer_id = None
+
     def destroy(self):
+
+        self.remove_search_history_timer()
+        self.remove_filter_history_timer()
+
         self.filter_help.destroy()
         self.__dict__.clear()
 
@@ -2945,7 +2964,7 @@ class SearchesPage:
                 self.filter_bitrate_entry.set_text(str(searches["defilter"][3]))
 
             if num_filters > 4:
-                self.filter_free_slot_toggle.set_active(searches["defilter"][4])
+                self.filter_slot_available_toggle.set_active(searches["defilter"][4])
 
             if num_filters > 5:
                 self.filter_country_entry.set_text(str(searches["defilter"][5]))
@@ -2973,7 +2992,7 @@ class SearchesPage:
                     self.filter_exclude_entry.get_text().strip(),
                     self.filter_file_size_entry.get_text().strip(),
                     self.filter_bitrate_entry.get_text().strip(),
-                    self.filter_free_slot_toggle.get_active(),
+                    self.filter_slot_available_toggle.get_active(),
                     self.filter_country_entry.get_text().strip(),
                     self.filter_file_type_entry.get_text().strip(),
                     self.filter_length_entry.get_text().strip(),
@@ -2989,17 +3008,31 @@ class SearchesPage:
 
     def on_clear_search_history(self, *_args):
 
+        self.remove_search_history_timer()
         self.application.window.search.clear_search_history()
 
         stack = self.clear_search_history_success_icon.get_parent()
         stack.set_visible_child(self.clear_search_history_success_icon)
 
+        def reset_button(stack):
+            self.search_button_timer_id = None
+            stack.set_visible_child(self.clear_search_history_icon)
+
+        self.search_button_timer_id = GLib.timeout_add(2000, reset_button, stack)
+
     def on_clear_filter_history(self, *_args):
 
+        self.remove_filter_history_timer()
         self.application.window.search.clear_filter_history()
 
         stack = self.clear_filter_history_success_icon.get_parent()
         stack.set_visible_child(self.clear_filter_history_success_icon)
+
+        def reset_button(stack):
+            self.filter_button_timer_id = None
+            stack.set_visible_child(self.clear_filter_history_icon)
+
+        self.filter_button_timer_id = GLib.timeout_add(2000, reset_button, stack)
 
 
 class UrlHandlersPage:
@@ -3030,15 +3063,6 @@ class UrlHandlersPage:
                 ("xterm -e mc $", None)
             )
         )
-
-        self.options = {
-            "urls": {
-                "protocols": None
-            },
-            "ui": {
-                "filemanager": self.file_manager_combobox
-            }
-        }
 
         self.default_protocols = [
             "http://",
@@ -3096,6 +3120,15 @@ class UrlHandlersPage:
             ("#" + _("Remove"), self.on_remove_handler)
         )
 
+        self.options = {
+            "urls": {
+                "protocols": self.protocol_list_view
+            },
+            "ui": {
+                "filemanager": self.file_manager_combobox
+            }
+        }
+
     def destroy(self):
 
         self.protocol_popup_menu.destroy()
@@ -3107,17 +3140,11 @@ class UrlHandlersPage:
     def set_settings(self):
 
         self.protocol_list_view.clear()
-        self.protocol_list_view.freeze()
         self.protocols.clear()
 
         self.application.preferences.set_widgets_data(self.options)
 
         self.protocols = config.sections["urls"]["protocols"].copy()
-
-        for protocol, command in self.protocols.items():
-            self.protocol_list_view.add_row([str(protocol), str(command)], select_row=False)
-
-        self.protocol_list_view.unfreeze()
 
     def get_settings(self):
 
@@ -3132,7 +3159,7 @@ class UrlHandlersPage:
 
     def on_add_handler_response(self, dialog, _response_id, _data):
 
-        protocol = dialog.get_entry_value().strip()
+        protocol = dialog.get_entry_value().strip().lower()
         command = dialog.get_second_entry_value().strip()
 
         if not protocol or not command:
@@ -3433,7 +3460,6 @@ class PluginsPage:
 
         self.application = application
         self.selected_plugin = None
-        self.plugin_settings_dialog = None
 
         self.options = {
             "plugins": {
@@ -3476,7 +3502,7 @@ class PluginsPage:
         self.plugin_popup_menu.add_items(
             ("=" + _("_Enable"), self.on_toggle_selected_plugin),
             ("=" + _("_Disable"), self.on_toggle_selected_plugin),
-            ("#" + _("_Settings"), self.on_show_plugin_settings),
+            ("#" + _("_Settings"), self.on_plugin_settings),
             ("", None),
             ("=" + _("Open in File _Manager"), self.on_open_file_manager),
             ("", None),
@@ -3490,9 +3516,6 @@ class PluginsPage:
         self.info_bar.destroy()
         self.plugin_description_view.destroy()
         self.plugin_list_view.destroy()
-
-        if self.plugin_settings_dialog is not None:
-            self.plugin_settings_dialog.destroy()
 
         self.__dict__.clear()
 
@@ -3725,25 +3748,12 @@ class PluginsPage:
         folder_path = core.pluginhandler.get_plugin_path(self.selected_plugin)
         open_folder_path(folder_path, create_folder=True)
 
-    def on_show_plugin_settings(self, *_args):
-
-        if self.selected_plugin is None:
-            return
-
-        metasettings = core.pluginhandler.get_plugin_metasettings(self.selected_plugin)
-
-        if not metasettings:
-            return
-
-        if self.plugin_settings_dialog is None:
-            self.plugin_settings_dialog = PluginSettings(self.application)
-
-        self.plugin_settings_dialog.load_options(self.selected_plugin, metasettings)
-        self.plugin_settings_dialog.present()
+    def on_plugin_settings(self, *_args):
+        self.application.on_plugin_settings(plugin_name=self.selected_plugin)
 
     def on_row_activated(self, _list_view, _iterator, column_id):
         if column_id == "human_name":
-            self.on_show_plugin_settings()
+            self.on_plugin_settings()
 
 
 class Preferences(Dialog):

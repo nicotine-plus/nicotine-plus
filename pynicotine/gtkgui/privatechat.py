@@ -24,6 +24,8 @@ from pynicotine.gtkgui.widgets.textentry import TextSearchBar
 from pynicotine.gtkgui.widgets.textview import ChatView
 from pynicotine.gtkgui.widgets.theme import add_css_class
 from pynicotine.logfacility import log
+from pynicotine.slskmessages import MentionType
+from pynicotine.slskmessages import MessageType
 from pynicotine.slskmessages import UserStatus
 
 
@@ -495,12 +497,12 @@ class PrivateChat:
 
         is_buddy = (self.username in core.buddies.users)
 
-        self.chats.request_tab_changed(self.container, is_important=is_buddy or mention_type is not None)
+        self.chats.request_tab_changed(self.container, is_important=is_buddy or mention_type != MentionType.NONE)
 
-        if mention_type == "self":
+        if mention_type == MentionType.SELF:
             log.add(_("%(user)s mentioned you in a private message") % {"user": self.username})
 
-        elif mention_type == "keyword":
+        elif mention_type == MentionType.KEYWORD:
             log.add(_("Keyword %(keyword)s mentioned by %(user)s in private") % {
                 "keyword": mention_keyword,
                 "user": self.username
@@ -515,14 +517,14 @@ class PrivateChat:
         self.chats.highlight_user(self.username, mention_type, mention_keyword)
 
         if config.sections["notifications"]["notification_popup_private_mention"]:
-            if mention_type == "self":
+            if mention_type == MentionType.SELF:
                 core.notifications.show_private_chat_notification(
                     self.username, text,
                     title=_("Mentioned by %(user)s in Private") % {"user": self.username}
                 )
                 return
 
-            if mention_type == "keyword":
+            if mention_type == MentionType.KEYWORD:
                 core.notifications.show_private_chat_notification(
                     self.username, text,
                     title=_("Keyword %(keyword)s Mentioned by %(user)s in Private") % {
@@ -559,7 +561,7 @@ class PrivateChat:
         if not is_outgoing_message and not is_new_message:
             if not self.offline_message:
                 self.chat_view.add_line(
-                    _("* Messages sent while you were offline"), message_type="hilite",
+                    _("* Messages sent while you were offline"), message_type=MessageType.HILITE,
                     timestamp_format=timestamp_format
                 )
                 self.offline_message = True
@@ -567,8 +569,8 @@ class PrivateChat:
         else:
             self.offline_message = False
 
-        if mention_type is not None:
-            message_type = "hilite"
+        if mention_type != MentionType.NONE:
+            message_type = MessageType.HILITE
 
         self.chat_view.add_line(
             message, message_type=message_type, timestamp=timestamp, timestamp_format=timestamp_format,
@@ -579,7 +581,7 @@ class PrivateChat:
 
     def echo_private_message(self, message, message_type):
 
-        if message_type != "command":
+        if message_type != MessageType.COMMAND:
             timestamp_format = config.sections["logging"]["private_timestamp"]
         else:
             timestamp_format = None

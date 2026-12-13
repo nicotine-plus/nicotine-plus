@@ -22,8 +22,7 @@ disable = [
 ]
 enable = [
     "consider-using-augmented-assign",
-    "use-implicit-booleaness-not-comparison-to-string",
-    "use-implicit-booleaness-not-comparison-to-zero"
+    "use-implicit-booleaness-not-comparison-to-string"
 ]
 ignore-paths = [
     "build",

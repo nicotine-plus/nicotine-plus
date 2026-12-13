@@ -76,6 +76,7 @@ class Application:
         self.about = None
         self.fast_configure = None
         self.preferences = None
+        self.plugin_settings = None
         self.chat_history = None
         self.room_list = None
         self.file_properties = None
@@ -168,6 +169,7 @@ class Application:
             ("personal-profile", self.on_personal_profile, None, True),
             ("configure-shares", self.on_configure_shares, None, True),
             ("configure-ignored-users", self.on_configure_ignored_users, None, True),
+            ("configure-plugins", self.on_configure_plugins, None, True),
             ("preferences", self.on_preferences, None, True),
             ("confirm-quit", self.on_confirm_quit_request, None, True),
             ("force-quit", self.on_force_quit_request, None, True),
@@ -684,6 +686,23 @@ class Application:
 
         self.preferences.present()
 
+    def on_plugin_settings(self, *_args, plugin_name=None):
+
+        if plugin_name is None:
+            return
+
+        metasettings = core.pluginhandler.get_plugin_metasettings(plugin_name)
+
+        if not metasettings:
+            return
+
+        if self.plugin_settings is None:
+            from pynicotine.gtkgui.dialogs.pluginsettings import PluginSettings
+            self.plugin_settings = PluginSettings(self)
+
+        self.plugin_settings.load_options(plugin_name, metasettings)
+        self.plugin_settings.present()
+
     def on_set_debug_level(self, action, state, level):
 
         if state.get_boolean():
@@ -898,6 +917,9 @@ class Application:
 
     def on_configure_ignored_users(self, *_args):
         self.on_preferences(page_id="ignored-users")
+
+    def on_configure_plugins(self, *_args):
+        self.on_preferences(page_id="plugins")
 
     def on_window_hide_unhide(self, *_args):
 
@@ -1135,6 +1157,9 @@ class Application:
 
         if self.preferences is not None:
             self.preferences.destroy()
+
+        if self.plugin_settings is not None:
+            self.plugin_settings.destroy()
 
         if self.chat_history is not None:
             self.chat_history.destroy()

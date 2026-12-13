@@ -262,7 +262,7 @@ jobs:
           persist-credentials: false
 
       - name: Set up FreeBSD
-        uses: cross-platform-actions/action@82668f1fbd89d9c99487604f822cbf6716f124d3 # v1.7.0
+        uses: cross-platform-actions/action@30cde56b87a128507bebea9531205087890ee360 # v1.8.0
         with:
           operating_system: freebsd
           version: '15.1'
@@ -303,7 +303,7 @@ jobs:
           persist-credentials: false
 
       - name: Set up OpenBSD
-        uses: cross-platform-actions/action@82668f1fbd89d9c99487604f822cbf6716f124d3 # v1.7.0
+        uses: cross-platform-actions/action@30cde56b87a128507bebea9531205087890ee360 # v1.8.0
         with:
           operating_system: openbsd
           version: '8.0'
@@ -386,7 +386,7 @@ jobs:
           persist-credentials: false
 
       - name: Set up DragonflyBSD
-        uses: cross-platform-actions/action@82668f1fbd89d9c99487604f822cbf6716f124d3 # v1.7.0
+        uses: cross-platform-actions/action@30cde56b87a128507bebea9531205087890ee360 # v1.8.0
         with:
           operating_system: dragonflybsd
           version: '6.4.2'
@@ -424,7 +424,7 @@ jobs:
           persist-credentials: false
 
       - name: Set up MidnightBSD
-        uses: cross-platform-actions/action@82668f1fbd89d9c99487604f822cbf6716f124d3 # v1.7.0
+        uses: cross-platform-actions/action@30cde56b87a128507bebea9531205087890ee360 # v1.8.0
         with:
           operating_system: midnightbsd
           version: '4.0.4'
@@ -461,7 +461,7 @@ jobs:
           persist-credentials: false
 
       - name: Set up Haiku
-        uses: cross-platform-actions/action@82668f1fbd89d9c99487604f822cbf6716f124d3 # v1.7.0
+        uses: cross-platform-actions/action@30cde56b87a128507bebea9531205087890ee360 # v1.8.0
         with:
           operating_system: haiku
           version: 'r1beta6'
@@ -484,7 +484,7 @@ jobs:
       - name: Build without isolation
         run: python3.14 -m build --no-isolation
 
-  illumos:
+  openindiana:
     runs-on: ubuntu-26.04
     timeout-minutes: 15
     defaults:
@@ -496,30 +496,25 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Set up illumos
-        uses: cross-platform-actions/action@82668f1fbd89d9c99487604f822cbf6716f124d3 # v1.7.0
+      - name: Set up OpenIndiana
+        uses: cross-platform-actions/action@7037457d8fb8a439e85b4a6da7b4b44566523be0
         with:
-          operating_system: omnios
-          version: 'r151058'
+          operating_system: openindiana
+          version: '2026.10.30'
           environment_variables: NICOTINE_NETWORK_TESTS
-
-      - name: Set up package repository
-        run: |
-          BOOTSTRAP_TAR="bootstrap-2025Q4-x86_64.tar.gz"
-          curl --proto "=https" -fLO https://pkgsrc.smartos.org/packages/SmartOS/bootstrap/${BOOTSTRAP_TAR}
-          sudo tar -zxpf ${BOOTSTRAP_TAR} -C /
 
       - name: Install dependencies
         run: |
-          PATH=/opt/local/sbin:/opt/local/bin:$PATH
-          sudo pkgin -y update
-          sudo pkgin -y upgrade
-          sudo pkgin -y install gettext-tools gtk3+ modular-xorg-fonts modular-xorg-server py314-build \
-            py314-gobject3 py314-setuptools py314-wheel
+          sudo pkg install developer/build/ninja developer/build/pkg-config developer/gcc-15 \
+            library/desktop/gobject/gobject-introspection library/desktop/gtk4 library/python/build-314 \
+            library/python/setuptools-314 library/python/wheel-314 system/font/truetype/roboto \
+            text/gnu-gettext x11/header/xproto x11/server/xvfb
+          sudo python3.14 -m ensurepip
+          sudo python3.14 -m pip install PyGObject
 
       - name: Integration and unit tests
         run: |
-          PATH=/opt/local/sbin:/opt/local/bin:$PATH
+          PATH=/usr/gnu/bin:$PATH
           export GTK_A11Y=none
           export DISPLAY=:99
           Xvfb :99 > /dev/null 2>&1 &
@@ -527,13 +522,48 @@ jobs:
 
       - name: Build
         run: |
-          PATH=/opt/local/sbin:/opt/local/bin:$PATH
+          PATH=/usr/gnu/bin:$PATH
           python3.14 -m build
 
       - name: Build without isolation
         run: |
-          PATH=/opt/local/sbin:/opt/local/bin:$PATH
+          PATH=/usr/gnu/bin:$PATH
           python3.14 -m build --no-isolation
+
+  omnios:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: cpa.sh {0}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up OmniOS
+        uses: cross-platform-actions/action@30cde56b87a128507bebea9531205087890ee360 # v1.8.0
+        with:
+          operating_system: omnios
+          version: 'r151060'
+          environment_variables: NICOTINE_NETWORK_TESTS
+
+      - name: Install dependencies
+        run: |
+          sudo pkg install library/python-3/pip-313 library/python-3/setuptools-313 \
+            text/gnu-gettext || true
+
+      - name: Integration and unit tests
+        run: |
+          PATH=/usr/gnu/bin:$PATH
+          export NICOTINE_GUI_TESTS=0
+          python3 -m unittest -v
+
+      - name: Build
+        run: |
+          PATH=/usr/gnu/bin:$PATH
+          python3 -m pip install --no-build-isolation --no-deps .
 
   windows:
     timeout-minutes: 15
@@ -562,7 +592,7 @@ jobs:
           persist-credentials: false
 
       - name: Setup msys2
-        uses: msys2/setup-msys2@ec48f7c5447b3140e2b088413ae3a55687bccb6e # v2.33.0
+        uses: msys2/setup-msys2@3c51bf698df1e37b2261f53cb67797b97761185c # v2.34.0
         with:
           msystem: ${{ matrix.msystem }}
           update: true

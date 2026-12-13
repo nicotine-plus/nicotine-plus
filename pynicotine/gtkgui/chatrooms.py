@@ -7,8 +7,6 @@
 # SPDX-FileCopyrightText: 2003-2004 Hyriand <hyriand@thegraveyard.org>
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-from itertools import chain
-
 from gi.repository import GLib
 from gi.repository import GObject
 from gi.repository import Gtk
@@ -36,6 +34,8 @@ from pynicotine.gtkgui.widgets.theme import add_css_class
 from pynicotine.gtkgui.widgets.theme import get_flag_icon_name
 from pynicotine.gtkgui.widgets.treeview import TreeView
 from pynicotine.logfacility import log
+from pynicotine.slskmessages import MentionType
+from pynicotine.slskmessages import MessageType
 from pynicotine.slskmessages import RoomType
 from pynicotine.slskmessages import UserStats
 from pynicotine.slskmessages import UserStatus
@@ -393,8 +393,9 @@ class ChatRooms(IconNotebook):
         self.join_room_combobox.freeze()
         self.join_room_combobox.clear()
 
-        for room_stats in chain(msg.rooms, msg.rooms_owner, msg.rooms_member):
-            self.join_room_combobox.append(room_stats.name)
+        for rooms in (msg.rooms, msg.rooms_owner, msg.rooms_member):
+            for room_stats in rooms:
+                self.join_room_combobox.append(room_stats.name)
 
         self.join_room_combobox.unfreeze()
 
@@ -896,23 +897,23 @@ class ChatRoom:
     def _show_notification(self, room_name, username, text, mention_type, mention_keyword):
 
         self.chatrooms.request_tab_changed(
-            self.container, is_important=mention_type is not None, is_quiet=self.is_global)
+            self.container, is_important=mention_type != MentionType.NONE, is_quiet=self.is_global)
 
         if self.is_global and room_name in core.chatrooms.joined_rooms:
             # Don't show notifications about the Public feed that's duplicated in an open tab
             return
 
-        if mention_type == "self":
+        if mention_type == MentionType.SELF:
             log.add(_("%(user)s mentioned you in room %(room)s") % {"user": username, "room": room_name})
 
-        elif mention_type == "keyword":
+        elif mention_type == MentionType.KEYWORD:
             log.add(_("Keyword %(keyword)s mentioned by %(user)s in room %(room)s") % {
                 "keyword": mention_keyword,
                 "user": username,
                 "room": room_name
             })
 
-        elif mention_type == "username":
+        elif mention_type == MentionType.USERNAME:
             log.add(_("Message by watched user %(user)s in room %(room)s") % {
                 "user": mention_keyword,
                 "room": room_name
@@ -928,7 +929,7 @@ class ChatRoom:
             self.chatrooms.highlight_room(room_name, username, mention_type, mention_keyword)
 
         if config.sections["notifications"]["notification_popup_chatroom_mention"]:
-            if mention_type == "self":
+            if mention_type == MentionType.SELF:
                 core.notifications.show_chatroom_notification(
                     room_name, text,
                     title=_("Mentioned by %(user)s in Room %(room)s") % {"user": username, "room": room_name},
@@ -936,7 +937,7 @@ class ChatRoom:
                 )
                 return
 
-            if mention_type == "keyword":
+            if mention_type == MentionType.KEYWORD:
                 core.notifications.show_chatroom_notification(
                     room_name, text,
                     title=_("Keyword %(keyword)s Mentioned by %(user)s in Room %(room)s") % {
@@ -948,7 +949,7 @@ class ChatRoom:
                 )
                 return
 
-            if mention_type == "username":
+            if mention_type == MentionType.USERNAME:
                 core.notifications.show_chatroom_notification(
                     room_name, text,
                     title=_("Message by Watched User %(user)s in Room %(room)s") % {
@@ -975,11 +976,11 @@ class ChatRoom:
         mention_type = msg.mention_type
         mention_keyword = msg.mention_keyword
 
-        if message_type != "local":
+        if message_type != MessageType.LOCAL:
             self._show_notification(room_name, username, message, mention_type, mention_keyword)
 
-        if mention_type is not None:
-            message_type = "hilite"
+        if mention_type != MentionType.NONE:
+            message_type = MessageType.HILITE
 
         self.chat_view.add_line(
             message, message_type=message_type, room_name=room_name if self.is_global else None, username=username,
@@ -991,7 +992,7 @@ class ChatRoom:
 
     def echo_room_message(self, message, message_type):
 
-        if message_type != "command":
+        if message_type != MessageType.COMMAND:
             timestamp_format = config.sections["logging"]["rooms_timestamp"]
         else:
             timestamp_format = None

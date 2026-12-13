@@ -13,7 +13,7 @@ from pynicotine.gtkgui.widgets import clipboard
 from pynicotine.gtkgui.widgets.accelerator import Accelerator
 from pynicotine.gtkgui.widgets.theme import update_tag_visuals
 from pynicotine.gtkgui.widgets.theme import USER_STATUS_COLORS
-from pynicotine.slskmessages import UserStatus
+from pynicotine.slskmessages import MessageType, UserStatus
 from pynicotine.utils import find_whole_word
 from pynicotine.utils import open_uri
 
@@ -437,7 +437,7 @@ class ChatView(TextView):
 
         # Tag username with popup menu and away/online/offline colors
         if username:
-            opener, closer = ("* ", " ") if message_type == "action" else ("[", "] ")
+            opener, closer = ("* ", " ") if message_type == MessageType.ACTION else ("[", "] ")
 
             yield (opener, tag)
             yield (username, self.get_user_tag(username))
@@ -449,7 +449,7 @@ class ChatView(TextView):
     def prepend_log_lines(self, log_lines, login_username=None):
         """Insert batch of previously gathered log lines from file"""
 
-        self.add_line(_("--- old messages above ---"), prepend=True, message_type="hilite")
+        self.add_line(_("--- old messages above ---"), prepend=True, message_type=MessageType.HILITE)
 
         for decoded_line in self.decode_log_lines(reversed(log_lines), login_username=login_username):
             timestamp_string, username, message, message_type = decoded_line
@@ -483,13 +483,13 @@ class ChatView(TextView):
                     message = line[end + 2:]
 
                     if username == login_username:
-                        message_type = "local"
+                        message_type = MessageType.LOCAL
 
                     elif login_username_lower and find_whole_word(login_username_lower, message.lower()) > -1:
-                        message_type = "hilite"
+                        message_type = MessageType.HILITE
 
                     else:
-                        message_type = "remote"
+                        message_type = MessageType.REMOTE
 
             elif " * " in line:
                 start = line.find(" * ")
@@ -497,7 +497,7 @@ class ChatView(TextView):
                 timestamp_string = line[:start]
                 username = None  # indeterminate
                 message = line[start + 1:]
-                message_type = "action"
+                message_type = MessageType.ACTION
 
             yield timestamp_string, username, message or line, message_type
 

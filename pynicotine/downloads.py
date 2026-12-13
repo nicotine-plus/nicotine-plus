@@ -844,7 +844,7 @@ class Downloads(Transfers):
         self._requested_folder_token = increment_token(self._requested_folder_token)
 
         core.send_message_to_network_thread(
-            AddAllowedResponse(FolderContentsResponse, username + folder_path)
+            AddAllowedResponse(msg_class=FolderContentsResponse, response_id=username + folder_path)
         )
         core.send_message_to_peer(username, FolderContentsRequest(
             token=self._requested_folder_token,
@@ -966,7 +966,9 @@ class Downloads(Transfers):
 
         username = msg.username
 
-        if not any(username in users for users in (self.active_users, self.queued_users, self.failed_users)):
+        if (username not in self.active_users
+                and username not in self.queued_users
+                and username not in self.failed_users):
             # Ignore irrelevant user status updates
             return
 
@@ -1051,7 +1053,7 @@ class Downloads(Transfers):
         folder_path = requested_folder.folder_path
 
         core.send_message_to_network_thread(
-            RemoveAllowedResponse(FolderContentsResponse, username + folder_path)
+            RemoveAllowedResponse(msg_class=FolderContentsResponse, response_id=username + folder_path)
         )
 
         if requested_folder.request_timer_id is None:
@@ -1075,15 +1077,11 @@ class Downloads(Transfers):
     def _folder_contents_response(self, msg: FolderContentsResponse) -> None:
         """Peer code 37."""
 
-        if msg.is_rejected:
-            # Response was rejected
-            raise StopEventPropagation()
-
         username = msg.username
         folder_path = msg.folder_path
 
         core.send_message_to_network_thread(
-            RemoveAllowedResponse(FolderContentsResponse, username + folder_path)
+            RemoveAllowedResponse(msg_class=FolderContentsResponse, response_id=username + folder_path)
         )
 
         if username not in self._requested_folders:
@@ -1140,9 +1138,9 @@ class Downloads(Transfers):
         if download is not None:
             # Remote peer is signaling a transfer is ready, attempting to download it
 
-            # If the file is larger than 2GB, the SoulseekQt client seems to
-            # send a malformed file size (0 bytes) in the TransferRequest response.
-            # In that case, we rely on the cached, correct file size we received when
+            # If the file is larger than 2GB, old SoulseekQt clients may
+            # send a malformed file size (0 bytes) in the TransferRequest, so
+            # in that case we have to rely on the cached file size we received when
             # we initially added the download.
 
             self._unfail_transfer(download)

@@ -18,11 +18,7 @@ from enum import StrEnum
 from errno import ENOTCONN, EWOULDBLOCK
 from queue import Empty, SimpleQueue
 from random import randint
-from selectors import (
-    DefaultSelector,
-    EVENT_READ,
-    EVENT_WRITE
-)
+from selectors import EVENT_READ, EVENT_WRITE, DefaultSelector
 from socket import (
     AF_INET,
     IPPROTO_TCP,
@@ -36,7 +32,7 @@ from socket import (
     TCP_NODELAY,
     if_nameindex,
     inet_ntoa,
-    socket
+    socket,
 )
 from threading import Thread
 
@@ -78,7 +74,6 @@ from pynicotine.slskmessages import (
     InternalMessage,
     Login,
     MessageParser,
-    MessageType,
     ParentCandidate,
     ParentMinSpeed,
     ParentSpeedRatio,
@@ -96,6 +91,7 @@ from pynicotine.slskmessages import (
     SetUploadLimit,
     SetWaitPort,
     SharedFileListResponse,
+    SlskMessageType,
     UnwatchUser,
     UploadFile,
     UserInfoResponse,
@@ -104,12 +100,9 @@ from pynicotine.slskmessages import (
     increment_token,
     initial_token,
     pack_uint8,
-    pack_uint32
+    pack_uint32,
 )
-from pynicotine.utils import (
-    human_duration_approx,
-    human_speed
-)
+from pynicotine.utils import human_duration_approx, human_speed
 
 
 class ParentStatus(StrEnum):
@@ -412,7 +405,7 @@ class NetworkThread(Thread):
         self._pending_peer_conns = {}
         self._pending_init_msgs: defaultdict[str, list[PeerInit]] = defaultdict(list)
         self._indirect_token_init_msgs = {}
-        self._username_init_msgs = {}
+        self._username_init_msgs: dict[tuple[ConnectionType, str], PeerInit] = {}
         self._user_addresses: dict[str, UserAddress] = {}
         self._allowed_message_responses = defaultdict(set)
         self._should_process_queue = False
@@ -622,7 +615,7 @@ class NetworkThread(Thread):
             msgs=init.outgoing_msgs[:], is_offline=False
         )
         init.outgoing_msgs.clear()
-        self._username_init_msgs.pop(username + conn_type, None)
+        self._username_init_msgs.pop((conn_type, username), None)
 
     def _check_indirect_request_timeouts(self, current_time=None, expire_all: bool = False) -> None:
 
@@ -695,7 +688,7 @@ class NetworkThread(Thread):
             # File transfer connections are not unique or reused later
             return True
 
-        init_key = init.target_username + conn_type
+        init_key = (conn_type, init.target_username)
 
         if init_key not in self._username_init_msgs:
             self._username_init_msgs[init_key] = init
@@ -781,7 +774,7 @@ class NetworkThread(Thread):
 
         log.add_msg_contents(msg)
 
-        if msg.EVENT_NAME is not None:
+        if msg.EVENT_NAME is not None and msg.propagate:
             events.emit_main_thread(msg.EVENT_NAME, msg)
 
     def _modify_connection_events(
@@ -813,7 +806,7 @@ class NetworkThread(Thread):
 
         init = None
         conn_type = msg.TYPE
-        init_key = username + conn_type
+        init_key = (conn_type, username)
 
         # Check if there's already a connection for the specified username
         if init_key in self._username_init_msgs:
@@ -966,12 +959,12 @@ class NetworkThread(Thread):
         if username == self._login_username:
             return
 
-        prev_init = self._username_init_msgs.pop(username + conn_type, None)
+        prev_init = self._username_init_msgs.pop((conn_type, username), None)
 
         if prev_init is None or prev_init.sock is None:
             return
 
-        log.add_conn("Discarding existing connection of type %s to user %s", (init.conn_type, username))
+        log.add_conn("Discarding existing connection of type %s to user %s", (conn_type, username))
 
         init.outgoing_msgs = prev_init.outgoing_msgs
         prev_init.outgoing_msgs = []
@@ -1081,7 +1074,7 @@ class NetworkThread(Thread):
 
             self._calc_upload_limit_function()
 
-        init_key = username + conn_type
+        init_key = (conn_type, username)
 
         if init_key not in self._username_init_msgs:
             return
@@ -1418,16 +1411,15 @@ class NetworkThread(Thread):
             msg = unpacked_msg
 
         elif isinstance(msg, Login):
+            msg.username = self._login_username
+            msg.local_address = self._user_addresses[self._login_username].addr
+            msg.server_address = self._server_address
+
             if msg.success:
                 # Ensure listening port is open
-                msg.local_address = self._user_addresses[self._login_username].addr
-
                 if self._portmapper is not None:
                     self._portmapper.set_port(msg.local_address.port, msg.local_address.ip)
                     self._portmapper.add_port_mapping(blocking=True)
-
-                msg.username = self._login_username
-                msg.server_address = self._server_address
 
                 # Ask for a list of parents to connect to (distributed network)
                 self._send_have_no_parent()
@@ -2835,18 +2827,20 @@ class NetworkThread(Thread):
             if not self._should_process_queue:
                 return
 
+            if isinstance(msg, InternalMessage):
+                log.add_msg_contents(msg, is_outgoing=True)
+                self._process_internal_messages(msg)
+                continue
+
             msg_type = msg.TYPE
             process_func = None
             sock = None
 
-            if msg_type == MessageType.INIT:
+            if msg_type == SlskMessageType.INIT:
                 process_func = self._process_peer_init_output
                 sock = msg.sock
 
-            elif msg_type == MessageType.INTERNAL:
-                process_func = self._process_internal_messages
-
-            elif msg_type == MessageType.PEER:
+            elif msg_type == SlskMessageType.PEER:
                 process_func = self._process_peer_output
                 sock = msg.sock
 
@@ -2854,11 +2848,11 @@ class NetworkThread(Thread):
                     self._send_message_to_peer(msg.username, msg)
                     continue
 
-            elif msg_type == MessageType.DISTRIBUTED:
+            elif msg_type == SlskMessageType.DISTRIBUTED:
                 process_func = self._process_distrib_output
                 sock = msg.sock
 
-            elif msg_type == MessageType.FILE:
+            elif msg_type == SlskMessageType.FILE:
                 process_func = self._process_file_output
                 sock = msg.sock
 
@@ -2866,7 +2860,7 @@ class NetworkThread(Thread):
                     self._send_message_to_peer(msg.username, msg)
                     continue
 
-            elif msg_type == MessageType.SERVER:
+            elif msg_type == SlskMessageType.SERVER:
                 if not self._is_outgoing_server_message_permitted(msg):
                     # Messages from the main thread may arrive while we're connecting
                     # to the server, before we've started the login process, e.g. when

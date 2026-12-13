@@ -18,7 +18,9 @@ from pynicotine.slskmessages import (
     GetPeerAddress,
     GetUserStatus,
     Login,
+    MentionType,
     MessageAcked,
+    MessageType,
     MessageUser,
     MessageUsers,
     SayChatroom,
@@ -122,7 +124,7 @@ class PrivateChat:
     def send_automatic_message(self, username: str, message: str) -> None:
         self.send_message(username, f"[Automatic Message] {message}")
 
-    def echo_message(self, username: str, message: str, message_type: str = "local") -> None:
+    def echo_message(self, username: str, message: str, message_type: MessageType | str = MessageType.LOCAL) -> None:
         events.emit("echo-private-message", username, message, message_type)
 
     def send_message(self, username: str, message: str) -> None:
@@ -363,25 +365,25 @@ class PrivateChat:
         if msg.status == UserStatus.OFFLINE:
             self._private_message_queue.pop(msg.username, None)
 
-    def get_message_type(self, text: str, is_outgoing_message: bool) -> str:
+    def get_message_type(self, text: str, is_outgoing_message: bool) -> MessageType:
 
         if text.startswith("/me "):
-            return "action"
+            return MessageType.ACTION
 
         if is_outgoing_message:
-            return "local"
+            return MessageType.LOCAL
 
-        return "remote"
+        return MessageType.REMOTE
 
-    def get_mention_type(self, message: str):
+    def get_mention_type(self, message: str) -> tuple[MentionType, str | None]:
 
         message_lower = message.lower()
 
         if core.users.login_username and find_whole_word(core.users.login_username.lower(), message_lower) > -1:
-            return "self", core.users.login_username
+            return MentionType.SELF, core.users.login_username
 
         if not config.sections["words"]["watch_keywords"]:
-            return None, None
+            return MentionType.NONE, None
 
         for word in config.sections["words"]["keywords"]:
             word_lower = word.strip().lower()
@@ -390,9 +392,9 @@ class PrivateChat:
                 continue
 
             if find_whole_word(word_lower, message_lower) > -1:
-                return "keyword", word
+                return MentionType.KEYWORD, word
 
-        return None, None
+        return MentionType.NONE, None
 
     def _message_user(self, msg: MessageUser, queued_message: bool = False) -> None:
         """Server code 22."""
@@ -446,11 +448,11 @@ class PrivateChat:
             message = msg.message
 
         msg.message_type = self.get_message_type(message, is_outgoing_message)
-        is_action_message = (msg.message_type == "action")
+        is_action_message = (msg.message_type == MessageType.ACTION)
         is_ctcp_query = message.startswith("\x01") and message.endswith("\x01")
         ctcp_query = ""
 
-        if msg.message_type != "local":
+        if msg.message_type != MessageType.LOCAL:
             msg.mention_type, msg.mention_keyword = self.get_mention_type(message)
 
         if is_ctcp_query:

@@ -10,7 +10,6 @@ from collections.abc import Iterator
 from concurrent.futures import Future, ProcessPoolExecutor, ThreadPoolExecutor
 from dataclasses import dataclass, field
 from enum import StrEnum
-from itertools import chain
 
 from pynicotine.config import config
 from pynicotine.core import core
@@ -167,7 +166,9 @@ class UserBrowse:
             events.emit("shared-file-list-failed", username, is_offline=True)
             return
 
-        core.send_message_to_network_thread(AddAllowedResponse(SharedFileListResponse, username))
+        core.send_message_to_network_thread(
+            AddAllowedResponse(msg_class=SharedFileListResponse, response_id=username)
+        )
         core.send_message_to_peer(username, SharedFileListRequest())
 
     def create_user_shares_folder(self) -> str | None:
@@ -559,7 +560,9 @@ class UserBrowse:
 
         for msg in msgs:
             if isinstance(msg, (SharedFileListRequest, SharedFileListResponse)):
-                core.send_message_to_network_thread(RemoveAllowedResponse(SharedFileListResponse, username))
+                core.send_message_to_network_thread(
+                    RemoveAllowedResponse(msg_class=SharedFileListResponse, response_id=username)
+                )
                 events.emit("shared-file-list-failed", username, is_offline)
                 break
 
@@ -571,11 +574,12 @@ class UserBrowse:
         num_files = 0
         shared_size = 0
 
-        for _folder_path, files in chain(msg.public_folders, msg.private_folders):
-            for file_data in files:
-                shared_size += file_data.size
+        for folders in (msg.public_folders, msg.private_folders):
+            for _folder_path, files in folders:
+                for file_data in files:
+                    shared_size += file_data.size
 
-            num_files += len(files)
+                num_files += len(files)
 
         if browsed_user is not None:
             browsed_user.public_folders.update(msg.public_folders)

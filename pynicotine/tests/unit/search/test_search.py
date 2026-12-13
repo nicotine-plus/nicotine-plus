@@ -9,7 +9,7 @@ from unittest import TestCase
 
 from pynicotine.config import config
 from pynicotine.core import core
-from pynicotine.search import ResultFilterMode, SearchMode
+from pynicotine.search import ResultFilterMode, ResultFilters, SearchMode
 from pynicotine.shares import PermissionLevel
 from pynicotine.slskmessages import increment_token
 
@@ -93,7 +93,17 @@ class SearchTest(TestCase):
         self.assertEqual(wish.time_added, 1768072220)
         self.assertEqual(
             wish.custom_filters,
-            ["song title", "remix", "4MB", "320", True, "US", "mp3", "4:00", False]
+            ResultFilters(
+                filter_in="song title",
+                filter_out="remix",
+                size="4MB",
+                bitrate="320",
+                slot_available=True,
+                country="US",
+                file_type="mp3",
+                length="4:00",
+                is_public=False
+            )
         )
         self.assertEqual(wish.ignored_users, set())
 
@@ -103,7 +113,7 @@ class SearchTest(TestCase):
         self.assertTrue(wish.auto_search)
         self.assertEqual(wish.filter_mode, ResultFilterMode.NONE)
         self.assertEqual(wish.time_added, 1768072220)
-        self.assertEqual(wish.custom_filters, [])
+        self.assertEqual(wish.custom_filters, None)
         self.assertEqual(wish.ignored_users, {"user1", "user2", "user3"})
 
     def test_save_wishlist(self):
@@ -140,20 +150,20 @@ class SearchTest(TestCase):
         self.assertTrue(search.auto_search)
         self.assertEqual(search.filter_mode, ResultFilterMode.NONE)
         self.assertIsInstance(search.time_added, int)
-        self.assertEqual(search.custom_filters, [])
+        self.assertEqual(search.custom_filters, None)
         self.assertEqual(search.ignored_users, set())
 
         # Second item
 
         new_item = f"{SEARCH_TEXT}1"
         core.search.add_wish(new_item)
-        core.search.update_wish_filters(
+        core.search.set_custom_filters(
             new_item,
             filter_in="song title",
             filter_out="remix",
             size="4MB",
             bitrate="320",
-            has_free_slot=True,
+            slot_available=True,
             country="US",
             file_type="mp3",
             length="4:00",
@@ -176,7 +186,17 @@ class SearchTest(TestCase):
         self.assertIsInstance(search.time_added, int)
         self.assertEqual(
             search.custom_filters,
-            ["song title", "remix", "4MB", "320", True, "US", "mp3", "4:00", False]
+            ResultFilters(
+                filter_in="song title",
+                filter_out="remix",
+                size="4MB",
+                bitrate="320",
+                slot_available=True,
+                country="US",
+                file_type="mp3",
+                length="4:00",
+                is_public=False
+            )
         )
         self.assertEqual(search.ignored_users, set())
 

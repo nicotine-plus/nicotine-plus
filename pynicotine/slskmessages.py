@@ -81,8 +81,7 @@ def increment_token(token: int) -> int:
 # Constants #
 
 
-class MessageType(StrEnum):
-    INTERNAL = "N"
+class SlskMessageType(StrEnum):
     INIT = "I"
     SERVER = "S"
     PEER = "P"
@@ -119,6 +118,21 @@ class UserStatus(IntEnum):
 class RoomType(IntEnum):
     PUBLIC = 0
     PRIVATE = 1
+
+
+class MessageType(StrEnum):
+    ACTION = "action"
+    REMOTE = "remove"
+    LOCAL = "local"
+    HILITE = "hilite"
+    COMMAND = "command"
+
+
+class MentionType(StrEnum):
+    NONE = "none"
+    SELF = "self"
+    KEYWORD = "keyword"
+    USERNAME = "username"
 
 
 class TransferDirection(IntEnum):
@@ -303,12 +317,11 @@ class ParentCandidate:
 
 @dataclass(slots=True, eq=False, repr=False)
 class InternalMessage:
-    TYPE: ClassVar[str] = MessageType.INTERNAL
     LOGGED: ClassVar[bool] = True
 
     def __repr__(self) -> str:
         attrs = {x.name: getattr(self, x.name) for x in fields(self) if x.repr}
-        return f"<{self.TYPE} - {type(self).__name__}> {attrs}"
+        return f"<N - {type(self).__name__}> {attrs}"
 
 
 @dataclass(slots=True, eq=False, repr=False)
@@ -424,6 +437,8 @@ class SlskMessage:
     CODE: ClassVar[int | None] = None
     EVENT_NAME: ClassVar[str | None] = None
     LOGGED: ClassVar[bool] = True
+
+    propagate: bool = field(init=False, default=True, repr=False)
 
     def __repr__(self) -> str:
         attrs = {x.name: getattr(self, x.name) for x in fields(self) if x.repr}
@@ -621,11 +636,21 @@ class MessageParser:
 
         return attributes
 
+    def unpack_code(self) -> int:
+
+        result = self.content[self.offset]
+
+        if not result:
+            raise ValueError("Invalid code value")
+
+        self.offset += 1
+        return result
+
     def unpack_files(self) -> list[SharedFile]:
 
         files = [
             SharedFile(
-                code=self.unpack_uint8(),
+                code=self.unpack_code(),
                 path=self.unpack_string(),
                 size=self.unpack_file_size(),
                 extension=self.skip_string(),
@@ -741,7 +766,7 @@ def pack_file_info(fileinfo: FileInfo) -> bytearray:
 
 @dataclass(slots=True, eq=False, repr=False)
 class ServerMessage(SlskMessage):
-    TYPE = MessageType.SERVER
+    TYPE = SlskMessageType.SERVER
 
 
 @dataclass(slots=True, eq=False, repr=False)
@@ -774,8 +799,8 @@ class Login(ServerMessage):
     motd: str | None = None
     ip_address: str | None = None
     is_supporter: bool | None = None
-    local_address: Address | None = None
-    server_address: Address | None = None
+    local_address: Address = UNSET_ADDR
+    server_address: Address = UNSET_ADDR
 
     def pack(self) -> bytearray:
 
@@ -1010,8 +1035,8 @@ class SayChatroom(ServerMessage):
     room_name: str
     message: str
     username: str = UNSET
-    message_type: str | None = None
-    mention_type: str | None = None
+    message_type: MessageType = MessageType.LOCAL
+    mention_type: MentionType = MentionType.NONE
     mention_keyword: str | None = None
 
     def pack(self) -> bytearray:
@@ -1214,8 +1239,8 @@ class MessageUser(ServerMessage):
     message_id: int | None = None
     timestamp: int | None = None
     is_new_message: bool = False
-    message_type: str | None = None
-    mention_type: str | None = None
+    message_type: MessageType = MessageType.LOCAL
+    mention_type: MentionType = MentionType.NONE
     mention_keyword: str | None = None
 
     def pack(self) -> bytearray:
@@ -1432,6 +1457,11 @@ class GetUserStats(ServerMessage):
     """The server sends this to indicate a change in a user's stats, if we have
     joined the same chat room. We can also request a user's stats by sending
     the message to the server.
+
+    The server increments the value of the upload number attribute when
+    receiving a SendUploadSpeed message, and rolls it over after a certain
+    point. In old versions of Soulseek, the attribute was connected to the
+    SendDownloadSpeed message instead, and never rolled over.
     """
 
     CODE = 36
@@ -3046,8 +3076,8 @@ class GlobalRoomMessage(ServerMessage):
     room_name: str
     username: str
     message: str
-    message_type: str | None = None
-    mention_type: str | None = None
+    message_type: MessageType = MessageType.REMOTE
+    mention_type: MentionType = MentionType.NONE
     mention_keyword: str | None = None
 
     @classmethod
@@ -3169,7 +3199,7 @@ class CantCreateRoom(ServerMessage):
 
 @dataclass(slots=True, eq=False, repr=False, kw_only=True)
 class PeerInitMessage(SlskMessage):
-    TYPE = MessageType.INIT
+    TYPE = SlskMessageType.INIT
 
     sock: socket | None = None
 
@@ -3239,7 +3269,7 @@ class PeerInit(PeerInitMessage):
 
 @dataclass(slots=True, eq=False, repr=False)
 class PeerMessage(SlskMessage):
-    TYPE = MessageType.PEER
+    TYPE = SlskMessageType.PEER
 
     username: str = field(init=False, default="")
     sock: socket | None = field(init=False, default=None)
@@ -3412,7 +3442,6 @@ class FileSearchResponse(PeerMessage):
     upload_speed: int
     num_queued_uploads: int
     unknown: int | None = None
-    is_rejected: bool = False
     public_files: list[SharedFile] = field(default_factory=list[SharedFile], repr=False)
     private_files: list[SharedFile] = field(default_factory=list[SharedFile], repr=False)
 
@@ -3463,8 +3492,8 @@ class FileSearchResponse(PeerMessage):
             num_queued_uploads=-1
         )
 
-        if parser.allowed_ids and msg.token not in parser.allowed_ids:
-            msg.is_rejected = True
+        if parser.allowed_ids is not None and msg.token not in parser.allowed_ids:
+            msg.propagate = False
             return msg
 
         # Optimization: only decompress the rest of the message when needed
@@ -3594,7 +3623,6 @@ class FolderContentsResponse(PeerMessage):
 
     token: int
     folder_path: str
-    is_rejected: bool = False
     folders: list[tuple[str, list[SharedFile]]] = field(
         default_factory=list[tuple[str, list[SharedFile]]], repr=False
     )
@@ -3642,9 +3670,9 @@ class FolderContentsResponse(PeerMessage):
             folder_path=parser.unpack_string()
         )
 
-        if (parser.allowed_ids and parser.source is not None
+        if (parser.allowed_ids is not None and parser.source is not None
                 and parser.source + msg.folder_path not in parser.allowed_ids):
-            msg.is_rejected = True
+            msg.propagate = False
             return msg
 
         # Optimization: only decompress the rest of the message when needed
@@ -3672,6 +3700,23 @@ class TransferRequest(PeerMessage):
     use the QueueUpload message for this purpose today.  Clients like
     slskd and Seeker still use this method for downloading, so we need to
     ensure we still understand such requests.
+
+    If the peer reports a different file size than we originally requested,
+    then any partial data that we already downloaded before shall need to be
+    erased in order to avoid file corruption. Any discrepancy causes the
+    transfer to either fail before it finishes or tailing file data will be
+    lost and its middle may be disjointed.
+
+    Note that old SoulseekQt clients may report a size of 0 for files larger
+    than 2 GB, so in that case we have to rely on the cached file size we
+    received when we initially added the download. Also note that SoulseekQt
+    and NS clients do not automatically react to differing file sizes in the
+    way that Nicotine+ does. Carrying a misaligned offset makes failures more
+    likely to transpire later on.
+
+    The file size should accurately reflect data currently present on the disk,
+    rather than any old value remembered from a prior request or taken from a
+    cached listing.
     """
 
     CODE = 40
@@ -3836,10 +3881,15 @@ class PlaceInQueueResponse(PeerMessage):
 
 @dataclass(slots=True, eq=False, repr=False)
 class UploadFailed(PeerMessage):
-    """This message is sent whenever a file connection of an active upload
-    closes. Soulseek NS clients can also send this message when a file
-    cannot be read. The recipient either re-queues the upload (download
-    on their end), or ignores the message if the transfer finished.
+    """This message is sent whenever a file connection of an active upload closes
+    abruptly before the transfer has finished, whether due to cancellation, a
+    problem while reading file data or any other kind of discrepancy.
+
+    The recipient may re-queue the upload (download on their end) to try again
+    in the hope that any discrepancies can be figured out later, or they should
+    ignore the message if the transfer was cancelled by them intentionally. The
+    sender can also provide an UploadDenied (peer code 50) message to reject
+    further attempts if a particular reason exists such as a persistent error.
     """
 
     CODE = 46
@@ -3860,9 +3910,9 @@ class UploadFailed(PeerMessage):
 
 @dataclass(slots=True, eq=False, repr=False)
 class UploadDenied(PeerMessage):
-    """This message is sent to reject QueueUpload attempts and previously
-    queued files. The reason for rejection will appear in the transfer
-    list of the recipient.
+    """This message is sent to reject QueueUpload (peer code 43) attempts and
+    previously queued files. The reason for rejection should appear in the
+    downloads list of the recipient and they shall abort.
     """
 
     CODE = 50
@@ -3945,7 +3995,7 @@ class UnknownPeerMessage(PeerMessage):
 
 @dataclass(slots=True, eq=False, repr=False, kw_only=True)
 class FileMessage(SlskMessage):
-    TYPE = MessageType.FILE
+    TYPE = SlskMessageType.FILE
 
     sock: socket | None = None
     username: str = field(init=False, default="")
@@ -3954,8 +4004,8 @@ class FileMessage(SlskMessage):
 @dataclass(slots=True, eq=False, repr=False)
 class FileTransferInit(FileMessage):
     """We send this to a peer via a 'F' connection to tell them that we want to
-    start uploading a file. The token is the same as the one previously included in the
-    TransferRequest peer message.
+    start uploading a file. The token is the same as the one previously
+    included in the TransferRequest (peer code 40) message.
     """
 
     token: int
@@ -3974,10 +4024,10 @@ class FileTransferInit(FileMessage):
 @dataclass(slots=True, eq=False, repr=False)
 class FileOffset(FileMessage):
     """We send this to the uploading peer at the beginning of a 'F' connection,
-    to tell them how many bytes of the file we've previously downloaded. If nothing
-    was downloaded, the offset is 0.
+    to tell them how many bytes of the file we've previously downloaded. If
+    nothing was downloaded, the offset is 0.
 
-    Note that the offset is intended for resuming previous file downloads, not
+    The offset is intended for resuming previous file downloads rather than
     downloading specific chunks of a file. Attempting to retrofit such
     functionality is a bad idea for several reasons:
 
@@ -3987,9 +4037,14 @@ class FileOffset(FileMessage):
     3. Aborting an incomplete file transfer makes it appear as failed on the
        uploader's end, resulting in confusion.
 
-    Note that Soulseek NS fails to read the size of an incomplete download if more
-    than 2 GB of the file has been downloaded, and the download is resumed. In
-    consequence, the client sends an invalid file offset of -1.
+    Note that Soulseek NS fails to read the size of an incomplete download if
+    more than 2 GB of the file has been downloaded, and the download is
+    resumed. In consequence, the client sends an invalid file offset of -1.
+
+    This message shall only be sent once per each file transmission, and any
+    received after the first must be ignored. The downloading peer should
+    instead re-queue failed transfers in the normal way, and may need to start
+    again from the beginning at offset 0 if another attempt is necessary.
     """
 
     offset: int
@@ -4010,7 +4065,7 @@ class FileOffset(FileMessage):
 
 @dataclass(slots=True, eq=False, repr=False)
 class DistribMessage(SlskMessage):
-    TYPE = MessageType.DISTRIBUTED
+    TYPE = SlskMessageType.DISTRIBUTED
 
     sock: socket | None = field(init=False, default=None)
     username: str = field(init=False, default="")
@@ -4095,7 +4150,7 @@ class DistribBranchLevel(DistribMessage):
     @classmethod
     def unpack(cls, parser: MessageParser) -> Self:
         msg = cls(
-            level=parser.unpack_uint32()
+            level=parser.unpack_int32()
         )
         return msg
 
