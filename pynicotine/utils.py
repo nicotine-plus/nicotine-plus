@@ -188,7 +188,7 @@ def encode_path(path: str, prefix: bool = True) -> bytes:
 
 
 def human_duration_approx(seconds: float) -> str:
-    """Returns a string for an approximatation of any amount of time in a
+    """Returns a string for an approximation of any amount of time in a
     sensible unit of measurement, for use where precision isn't required."""
 
     seconds = int(seconds)
@@ -762,6 +762,7 @@ def strace(function: Callable[P, T]) -> Callable[P, T]:
     """Decorator for debugging."""
 
     from itertools import chain
+
     from pynicotine.logfacility import log
 
     def newfunc(*args: P.args, **kwargs: P.kwargs) -> T:
