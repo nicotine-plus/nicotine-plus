@@ -67,7 +67,8 @@ class TreeView:
         self._v_adjustment_upper = 0
         self._v_adjustment_value = 0
         self._is_scrolling_to_row = False
-        self.notify_value_handler = self._v_adjustment.connect("notify::value", self.on_v_adjustment_value)
+        self._h_notify_upper_handler = self._h_adjustment.connect("notify::upper", self.on_h_adjustment_upper)
+        self._v_notify_value_handler = self._v_adjustment.connect("notify::value", self.on_v_adjustment_value)
 
         if GTK_API_VERSION >= 4:
             parent.set_child(self.widget)  # pylint: disable=no-member
@@ -124,7 +125,8 @@ class TreeView:
         # Prevent updates while destroying widget
         self.widget.disconnect(self._columns_changed_handler)
         self.widget.disconnect(self._query_tooltip_handler)
-        self._v_adjustment.disconnect(self.notify_value_handler)
+        self._h_adjustment.disconnect(self._h_notify_upper_handler)
+        self._v_adjustment.disconnect(self._v_notify_value_handler)
 
         self._column_menu.destroy()
         self.__dict__.clear()
@@ -975,6 +977,17 @@ class TreeView:
         # We are scrolling to the end using the End key. Disable the
         # auto-scroll workaround to actually change the scroll adjustment value.
         self._is_scrolling_to_row = True
+
+    def on_h_adjustment_upper(self, *_args):
+
+        scrolled_window = self.widget.get_parent()
+        width = scrolled_window.get_width() if GTK_API_VERSION >= 4 else scrolled_window.get_allocated_width()
+        overlay_scrolling = (self._h_adjustment.get_upper() <= width)
+
+        # Disable overlay scrolling when horizontal scrollbar is present to prevent
+        # it from covering the last item.
+        if scrolled_window.get_overlay_scrolling() != overlay_scrolling:
+            scrolled_window.set_overlay_scrolling(overlay_scrolling)
 
     def on_v_adjustment_value(self, *_args):
 
