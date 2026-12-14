@@ -277,7 +277,7 @@ class FastConfigure(Dialog):
             core.shares.rescan_shares()
 
         # port_page
-        if core.cli_listen_port is not None:
+        if core.cli_listen_port is None:
             listen_port = self.listen_port_entry.get_value_as_int()
             config.sections["server"]["portrange"] = (listen_port, listen_port)
 
