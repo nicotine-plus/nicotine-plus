@@ -883,7 +883,7 @@ class _MP4(TinyTag):
             yield 'is_lossless', codec in cls._LOSSLESS_CODECS
 
     @classmethod
-    def _parse_alac(cls, data: bytes) -> Iterator[tuple[str, str | int]]:
+    def _parse_alac(cls, data: bytes) -> Iterator[tuple[str, str | float]]:
         # https://github.com/macosforge/alac/blob/master/ALACMagicCookieDescription.txt
         yield 'codec', 'alac'
         yield 'is_lossless', True
@@ -1120,31 +1120,37 @@ class _ID3(TinyTag):
         self._duration_parsed = self._parse_duration
 
     def _parse_id3v2_header(self, fh: BinaryIO) -> tuple[int, bool, int]:
-        size = major = 0
+        size = major_version = 0
         extended = False
         # for info on the specs, see: http://id3.org/Developer%20Information
         header = fh.read(self._ID3V2_HEADER_SIZE)
         # check if there is an ID3v2 tag at the beginning of the file
         if (len(header) == self._ID3V2_HEADER_SIZE
                 and header.startswith(b'ID3')):
-            major = header[3]
+            major_version = header[3]
             extended = (header[5] & 0x40) > 0
             size += self._unsynchsafe(header, 6)
             if _DEBUG:
-                print(f'Found id3 v2.{major} tag with size {size}')
-        return size, extended, major
+                print(f'Found id3 v2.{major_version} tag with size {size}')
+        return size, extended, major_version
 
     def _parse_id3v2(self, fh: BinaryIO) -> int:
-        size, extended, major = self._parse_id3v2_header(fh)
+        size, extended, major_version = self._parse_id3v2_header(fh)
         if size <= 0:
             return size
         parsed_size = self._ID3V2_HEADER_SIZE
         if extended:  # just read over the extended header.
-            extd_size = self._unsynchsafe(fh.read(6))
-            parsed_size += extd_size
-            fh.seek(extd_size - 6, SEEK_CUR)  # jump over extended_header
+            size_len = 4
+            if major_version == 3:
+                extd_size = unpack_from('>I', fh.read(size_len))[0]
+            else:
+                extd_size = max(
+                    self._unsynchsafe(fh.read(size_len)) - size_len, 0)
+            parsed_size += size_len + extd_size
+            fh.seek(extd_size, SEEK_CUR)  # jump over extended_header
         while parsed_size < size:
-            frame_size = self._parse_frame(fh, size, id3version=major)
+            frame_size = self._parse_id3v2_frame(
+                fh, size, major_version=major_version)
             if frame_size == -1:
                 break
             parsed_size += frame_size
@@ -1256,16 +1262,9 @@ class _ID3(TinyTag):
         return self._create_tag_image(
             content[desc_end_pos:], pic_type, mime_type, desc)
 
-    @staticmethod
-    def _lrc_timestamp(seconds: float) -> str:
-        cs = int(seconds * 100)
-        minutes, cs = divmod(cs, 6000)
-        seconds, cs = divmod(cs, 100)
-        return f"{minutes:02d}:{seconds:02d}.{cs:02d}"
-
     def _parse_synced_lyrics(self, content: bytes) -> str:
         # Convert ID3 synced lyrics to LRC format
-        lyrics = ""
+        lyrics: list[str] = []
         content_length = len(content)
         encoding = content[0]
         # skip language (3)
@@ -1274,7 +1273,6 @@ class _ID3(TinyTag):
         start_pos = 6
         end_pos = self._find_string_end_pos(content, encoding, start_pos)
         offset = end_pos
-        found_line = False
         while offset < content_length:
             end_pos = self._find_string_end_pos(content, encoding, offset)
             value = self._decode_string(
@@ -1284,26 +1282,25 @@ class _ID3(TinyTag):
                 break
             time = unpack_from('>I', content, offset)[0]
             offset += 4
-            if found_line:
-                lyrics += '\n'
-            found_line = True
             if timestamp_format == 0x02:
                 # time in milliseconds
-                timestamp = self._lrc_timestamp(time / 1000)
+                cs = time // 10
+                minutes = cs // 6000
+                seconds = cs % 6000 // 100
+                cs %= 100
+                lyrics.append(f'[{minutes:02d}:{seconds:02d}.{cs:02d}]{value}')
             else:
-                lyrics += value
-                continue
-            lyrics += f'[{timestamp}]{value}'
-        return lyrics
+                lyrics.append(value)
+        return '\n'.join(lyrics)
 
-    def _parse_frame(self,
-                     fh: BinaryIO,
-                     total_size: int,
-                     id3version: int | None = None) -> int:
+    def _parse_id3v2_frame(self,
+                           fh: BinaryIO,
+                           total_size: int,
+                           major_version: int | None = None) -> int:
         # ID3v2.2 especially ugly. see: http://id3.org/id3v2-00
-        header_len = parsed_size = 6 if id3version == 2 else 10
-        frame_size_bytes = 3 if id3version == 2 else 4
-        is_synchsafe_int = id3version == 4
+        header_len = parsed_size = 6 if major_version == 2 else 10
+        frame_size_bytes = 3 if major_version == 2 else 4
+        is_synchsafe_int = major_version == 4
         header = fh.read(header_len)
         if len(header) != header_len:
             return -1
