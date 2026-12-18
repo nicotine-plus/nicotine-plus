@@ -20,6 +20,7 @@ from pynicotine.gtkgui.application import GTK_MINOR_VERSION
 from pynicotine.gtkgui.widgets import clipboard
 from pynicotine.gtkgui.widgets.accelerator import Accelerator
 from pynicotine.gtkgui.widgets.dialogs import OptionDialog
+from pynicotine.pluginsystem import UserActionContext
 from pynicotine.utils import TRANSLATE_PUNCTUATION
 from pynicotine.utils import humanize
 
@@ -452,10 +453,14 @@ class UserPopupMenu(PopupMenu):
         self.username = username
         self.tab_name = tab_name
         self.popup_menu_private_rooms = None
+        self.popup_menu_plugin_actions = None
 
-        if tab_name != "private_rooms":
-            self.popup_menu_private_rooms = UserPopupMenu(self.application, username=username, tab_name="private_rooms")
-            self.setup_user_menu(username)
+        if tab_name in {"plugin_actions", "private_rooms"}:
+            return
+
+        self.popup_menu_plugin_actions = UserPopupMenu(self.application, username=username, tab_name="plugin_actions")
+        self.popup_menu_private_rooms = UserPopupMenu(self.application, username=username, tab_name="private_rooms")
+        self.setup_user_menu(username)
 
     def setup_user_menu(self, username):
 
@@ -487,6 +492,7 @@ class UserPopupMenu(PopupMenu):
             ("$" + _("Ignore IP Address"), self.on_ignore_ip),
             ("#" + _("Show IP A_ddress"), self.on_show_ip_address),
             ("", None),
+            (">" + _("Plugin A_ctions"), self.popup_menu_plugin_actions),
             (">" + _("Private Rooms"), self.popup_menu_private_rooms)
         )
 
@@ -501,6 +507,9 @@ class UserPopupMenu(PopupMenu):
 
         self.username = username
         self.update_username_item()
+
+        if self.popup_menu_plugin_actions is not None:
+            self.popup_menu_plugin_actions.set_user(self.username)
 
         if self.popup_menu_private_rooms is not None:
             self.popup_menu_private_rooms.set_user(self.username)
@@ -525,11 +534,29 @@ class UserPopupMenu(PopupMenu):
             self.actions[action_id].set_enabled(GLib.Variant.new_boolean(self.username != local_username or value))
             self.actions[action_id].set_state(GLib.Variant.new_boolean(value))
 
+        self.popup_menu_plugin_actions.populate_plugin_actions()
+        self.popup_menu_plugin_actions.update_model()
+
         self.popup_menu_private_rooms.populate_private_rooms()
         self.popup_menu_private_rooms.update_model()
 
+        self.actions[_("P_lugin Actions")].set_enabled(bool(self.popup_menu_plugin_actions.items))
         self.actions[_("Private Rooms")].set_enabled(bool(self.popup_menu_private_rooms.items))
         self.editing = False
+
+    def populate_plugin_actions(self):
+
+        self.clear()
+
+        for actions in core.pluginhandler.actions.values():
+            for data in actions.values():
+                if data.get("context") != UserActionContext:
+                    continue
+
+                label = data["label"]
+                callback = data["callback"]
+
+                self.add_items(("#" + label, self.on_plugin_action, callback))
 
     def populate_private_rooms(self):
 
@@ -588,6 +615,9 @@ class UserPopupMenu(PopupMenu):
 
     def on_browse_user(self, *_args):
         core.userbrowse.browse_user(self.username)
+
+    def on_plugin_action(self, _action, _parameter, callback):
+        callback(UserActionContext(username=self.username))
 
     def on_add_room_member(self, _action, _parameter, room_name):
         core.chatrooms.request_add_room_member(room_name, self.username)
