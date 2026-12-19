@@ -327,8 +327,6 @@ class TinyTag:
             return
         if fieldname not in self.other:
             self.other[fieldname] = []
-        if value in self.other[fieldname]:
-            return
         if _DEBUG:
             print(f'Adding value {value!r} to field {fieldname}')
         self.other[fieldname].append(value)
@@ -1355,10 +1353,9 @@ class _ID3(TinyTag):
                 value = self._decode_string(content[offset:end_pos], encoding)
                 offset = end_pos
                 if fieldname in {'track', 'disc', 'other.movement'}:
-                    if '/' in value:
-                        value, total = value.split('/')[:2]
-                        if total.isdecimal():
-                            self._set_field(f'{fieldname}_total', int(total))
+                    value, _sep, total = value.partition('/')
+                    if total.isdecimal():
+                        self._set_field(f'{fieldname}_total', int(total))
                     if value.isdecimal():
                         self._set_field(fieldname, int(value))
                 elif fieldname == 'genre':
@@ -1851,34 +1848,35 @@ class _Ogg(TinyTag):
                 fh.seek(length, SEEK_CUR)
                 continue
             keyvalpair = fh.read(length).decode('utf-8', 'replace')
-            if '=' in keyvalpair:
-                key, value = keyvalpair.split('=', 1)
-                key_lower = key.lower()
-                if key_lower == "metadata_block_picture":
-                    if load_image:
-                        if _DEBUG:
-                            print('Found Vorbis Image', key, value[:64])
-                        # pylint: disable=protected-access
-                        result = _Flac._parse_image(BytesIO(a2b_base64(value)))
-                        if result is not None:
-                            fieldname, fieldvalue = result
-                            yield fieldname, fieldvalue
-                else:
+            key, sep, value = keyvalpair.partition('=')
+            if not sep:
+                continue
+            key_lower = key.lower()
+            if key_lower == 'metadata_block_picture':
+                if load_image:
                     if _DEBUG:
-                        print('Found Vorbis Comment', key, value[:64])
-                    fieldname = cls._VORBIS_MAPPING.get(
-                        key_lower, cls._OTHER_PREFIX + key_lower)
-                    if fieldname in {
-                        'track', 'disc', 'track_total', 'disc_total'
-                    }:
-                        if fieldname in {'track', 'disc'} and '/' in value:
-                            value, total = value.split('/')[:2]
-                            if total.isdecimal():
-                                yield f'{fieldname}_total', int(total)
-                        if value.isdecimal():
-                            yield fieldname, int(value)
-                    else:
-                        yield fieldname, value
+                        print('Found Vorbis Image', key, value[:64])
+                    # pylint: disable=protected-access
+                    result = _Flac._parse_image(BytesIO(a2b_base64(value)))
+                    if result is not None:
+                        fieldname, fieldvalue = result
+                        yield fieldname, fieldvalue
+            else:
+                if _DEBUG:
+                    print('Found Vorbis Comment', key, value[:64])
+                fieldname = cls._VORBIS_MAPPING.get(
+                    key_lower, cls._OTHER_PREFIX + key_lower)
+                if fieldname in {
+                    'track', 'disc', 'track_total', 'disc_total'
+                }:
+                    if fieldname in {'track', 'disc'}:
+                        value, _sep, total = value.partition('/')
+                        if total.isdecimal():
+                            yield f'{fieldname}_total', int(total)
+                    if value.isdecimal():
+                        yield fieldname, int(value)
+                else:
+                    yield fieldname, value
 
     def _set_vorbis_comment_fields(self, fh: BinaryIO) -> None:
         for fieldname, value in self._parse_vorbis_comment(
