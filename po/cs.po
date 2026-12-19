@@ -6,7 +6,7 @@ msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-12-08 22:50+0200\n"
-"PO-Revision-Date: 2026-09-21 04:52+0000\n"
+"PO-Revision-Date: 2026-12-19 19:51+0000\n"
 "Last-Translator: mslr8 <hosted.weblate.org.poncho089@passmail.net>\n"
 "Language-Team: Czech <https://hosted.weblate.org/projects/nicotine-plus/"
 "nicotine-plus/cs/>\n"
@@ -15,7 +15,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=3; plural=((n==1) ? 0 : (n>=2 && n<=4) ? 1 : 2);\n"
-"X-Generator: Weblate 2026.10.dev0\n"
+"X-Generator: Weblate 2027.1.0.dev0\n"
 
 #: data/org.nicotine_plus.Nicotine.desktop.in:4
 msgid "Soulseek Client"
@@ -185,7 +185,7 @@ msgstr "Stav kamaráda"
 #: pynicotine/chatrooms.py:336
 #, python-format
 msgid "User %(user)s has not enabled private room invitations"
-msgstr "Uživatel %(user)s nezapnul pozvánky do soukromé místnosti"
+msgstr "Uživatel %(user)s nepovolil pozvánky do soukromé místnosti"
 
 #: pynicotine/chatrooms.py:394
 #, python-format
@@ -2542,29 +2542,29 @@ msgid "Reset Filters"
 msgstr "Resetovat filtry"
 
 #: pynicotine/gtkgui/dialogs/wishlist.py:197
-#, fuzzy, python-format
+#, python-format
 msgid "Custom Filters Active (%(num)s Enabled)"
 msgid_plural "Custom Filters Active (%(num)s Enabled)"
-msgstr[0] "Vlastní filtry (%(num)s aktivní)"
-msgstr[1] "Vlastní filtry (%(num)s aktivní)"
-msgstr[2] "Vlastní filtry (%(num)s aktivní)"
+msgstr[0] "Vlastní filtry aktivní (%(num)s povolený)"
+msgstr[1] "Vlastní filtry aktivní (%(num)s povolené)"
+msgstr[2] "Vlastní filtry aktivní (%(num)s povolených)"
 
 #: pynicotine/gtkgui/dialogs/wishlist.py:222
 #: pynicotine/plugins/core_commands/__init__.py:312
 #: pynicotine/plugins/core_commands/__init__.py:561
 #: pynicotine/plugins/core_commands/__init__.py:652
 #: pynicotine/plugins/core_commands/__init__.py:672
-#, fuzzy, python-format
+#, python-format
 msgid "• %(item)s"
-msgstr "• %(filter)s %(value)s"
+msgstr "• %(item)s"
 
 #: pynicotine/gtkgui/dialogs/wishlist.py:222
 #: pynicotine/plugins/core_commands/__init__.py:561
 #: pynicotine/plugins/core_commands/__init__.py:652
 #: pynicotine/plugins/core_commands/__init__.py:672
-#, fuzzy, python-format
+#, python-format
 msgid "%(field)s %(value)s"
-msgstr "• %(filter)s %(value)s"
+msgstr "%(field)s %(value)s"
 
 #: pynicotine/gtkgui/dialogs/wishlist.py:261
 msgid "Add Wishes"
@@ -2591,12 +2591,12 @@ msgid "Default filters"
 msgstr "Výchozí filtry"
 
 #: pynicotine/gtkgui/dialogs/wishlist.py:303
-#, fuzzy, python-format
+#, python-format
 msgid "Custom filters (%(num)s enabled)"
 msgid_plural "Custom filters (%(num)s enabled)"
-msgstr[0] "Vlastní filtry (%(num)s aktivní)"
-msgstr[1] "Vlastní filtry (%(num)s aktivní)"
-msgstr[2] "Vlastní filtry (%(num)s aktivní)"
+msgstr[0] "Vlastní filtry (%(num)s povolený)"
+msgstr[1] "Vlastní filtry (%(num)s povolené)"
+msgstr[2] "Vlastní filtry (%(num)s povolených)"
 
 #: pynicotine/gtkgui/dialogs/wishlist.py:310
 msgid "Edit Wish"
@@ -3080,12 +3080,12 @@ msgid "_Result Filters"
 msgstr "Filtry _výsledků"
 
 #: pynicotine/gtkgui/search.py:1347
-#, fuzzy, python-format
+#, python-format
 msgid "%(num)s Filter Enabled"
 msgid_plural "%(num)s Filters Enabled"
-msgstr[0] "%(num)s soubor vybrán"
-msgstr[1] "%(num)s soubory vybrány"
-msgstr[2] "%(num)s souborů vybráno"
+msgstr[0] "%(num)s filtr povolen"
+msgstr[1] "%(num)s filtry povoleny"
+msgstr[2] "%(num)s filtrů povoleno"
 
 #: pynicotine/gtkgui/search.py:1401
 msgid "Add Wi_sh"
@@ -3333,7 +3333,7 @@ msgstr ""
 "nebo sdílí soubory soukromě."
 
 #: pynicotine/gtkgui/userbrowse.py:621
-#, fuzzy, python-format
+#, python-format
 msgid "Failed to load shares from disk: %(error)s"
 msgstr "Selhalo načítání sdílení z disku: %(error)s"
 
@@ -3523,7 +3523,7 @@ msgstr "Darovat privilegia"
 
 #: pynicotine/gtkgui/widgets/dialogs.py:308
 msgid "_Dismiss"
-msgstr ""
+msgstr "_Ignorovat"
 
 #: pynicotine/gtkgui/widgets/dialogs.py:501
 msgid "_Yes"
@@ -3674,12 +3674,11 @@ msgstr "Odeslat zprávu…"
 
 #: pynicotine/gtkgui/widgets/textentry.py:25
 msgid "Run command…"
-msgstr ""
+msgstr "Spustit příkaz…"
 
 #: pynicotine/gtkgui/widgets/textentry.py:72
-#, fuzzy
 msgid "Command Help"
-msgstr "Příkaz"
+msgstr "Nápověda k příkazu"
 
 #: pynicotine/gtkgui/widgets/textentry.py:441
 msgid "Find Previous Match"
@@ -5056,35 +5055,33 @@ msgid "Search a user's shared files"
 msgstr "Hledání souborů sdílených uživatelem"
 
 #: pynicotine/plugins/core_commands/__init__.py:261
-#, fuzzy
 msgid "Manage plugin"
-msgstr "Spravovat pluginy"
+msgstr "Spravovat plugin"
 
 #: pynicotine/plugins/core_commands/__init__.py:268
-#, fuzzy
 msgid "List installed plugins"
-msgstr "Nainstalované pluginy:"
+msgstr "Seznam nainstalovaných pluginů"
 
 #: pynicotine/plugins/core_commands/__init__.py:293
-#, fuzzy, python-format
+#, python-format
 msgid "%(num)s available command:"
 msgid_plural "%(num)s available commands:"
-msgstr[0] "Vypisuji %(num)s dostupný příkaz:"
-msgstr[1] "Vypisuji %(num)s dostupné příkazy:"
-msgstr[2] "Vypisuji %(num)s dostupných příkazů:"
+msgstr[0] "%(num)s dostupný příkaz:"
+msgstr[1] "%(num)s dostupné příkazy:"
+msgstr[2] "%(num)s dostupných příkazů:"
 
 #: pynicotine/plugins/core_commands/__init__.py:301
-#, fuzzy, python-format
+#, python-format
 msgid "%(num)s available command matching \"%(query)s\":"
 msgid_plural "%(num)s available commands matching \"%(query)s\":"
-msgstr[0] "Vypisuji %(num)s dostupný příkaz odpovídající \"%(query)s\":"
-msgstr[1] "Vypisuji %(num)s dostupné příkazy odpovídající \"%(query)s\":"
-msgstr[2] "Vypisuji %(num)s dostupných příkazů odpovídající \"%(query)s\":"
+msgstr[0] "%(num)s dostupný příkaz odpovídající \"%(query)s\":"
+msgstr[1] "%(num)s dostupné příkazy odpovídající \"%(query)s\":"
+msgstr[2] "%(num)s dostupných příkazů odpovídajících \"%(query)s\":"
 
 #: pynicotine/plugins/core_commands/__init__.py:312
-#, fuzzy, python-format
+#, python-format
 msgid "%(field)s  -  %(value)s"
-msgstr "• %(filter)s %(value)s"
+msgstr "%(field)s  -  %(value)s"
 
 #: pynicotine/plugins/core_commands/__init__.py:318
 #, python-format
@@ -5134,29 +5131,26 @@ msgstr "Zrušeno ignorování %s"
 
 #: pynicotine/plugins/core_commands/__init__.py:543
 #: pynicotine/plugins/core_commands/__init__.py:582
-#, fuzzy
 msgid "public"
-msgstr "Veřejné"
+msgstr "veřejné"
 
 #: pynicotine/plugins/core_commands/__init__.py:544
 #: pynicotine/plugins/core_commands/__init__.py:583
-#, fuzzy
 msgid "buddy"
-msgstr "Kamarád"
+msgstr "kamarád"
 
 #: pynicotine/plugins/core_commands/__init__.py:545
 #: pynicotine/plugins/core_commands/__init__.py:584
-#, fuzzy
 msgid "trusted"
-msgstr "Důvěryhodné"
+msgstr "důvěryhodné"
 
 #: pynicotine/plugins/core_commands/__init__.py:554
 #, python-format
 msgid "%(num)s share with \"%(permission_level)s\" permission level:"
 msgid_plural "%(num)s shares with \"%(permission_level)s\" permission level:"
-msgstr[0] ""
-msgstr[1] ""
-msgstr[2] ""
+msgstr[0] "%(num)s sdílení s úrovní oprávnění \"%(permission_level)s\":"
+msgstr[1] "%(num)s sdílení s úrovní oprávnění \"%(permission_level)s\":"
+msgstr[2] "%(num)s sdílení s úrovní oprávnění \"%(permission_level)s\":"
 
 #: pynicotine/plugins/core_commands/__init__.py:575
 #, python-format
@@ -5164,13 +5158,13 @@ msgid "Cannot share inaccessible folder \"%s\""
 msgstr "Nelze sdílet nedostupnou složku \"%s\""
 
 #: pynicotine/plugins/core_commands/__init__.py:578
-#, fuzzy, python-format
+#, python-format
 msgid ""
 "Added share \"%(virtual_name)s\" with \"%(permission_level)s\" permission "
 "level (rescan required)"
 msgstr ""
-"Přidáno %(group_name)s sdílení \"%(virtual_name)s\" (je vyžadováno opětovné "
-"skenování)"
+"Přidáno sdílení \"%(virtual_name)s\" s úrovní oprávnění \"%(permission_level)"
+"s\" (je vyžadováno opětovné skenování)"
 
 #: pynicotine/plugins/core_commands/__init__.py:594
 #, python-format
@@ -5183,19 +5177,16 @@ msgid "Removed share \"%s\" (rescan required)"
 msgstr "Odebráno \"%s\" sdílení (je vyžadováno opětovné skenování)"
 
 #: pynicotine/plugins/core_commands/__init__.py:620
-#, fuzzy
 msgid "enabled"
-msgstr "Povoleno"
+msgstr "povoleno"
 
 #: pynicotine/plugins/core_commands/__init__.py:623
-#, fuzzy
 msgid "failed"
-msgstr "Selhalo"
+msgstr "selhalo"
 
 #: pynicotine/plugins/core_commands/__init__.py:625
-#, fuzzy
 msgid "disabled"
-msgstr "_Zakázat"
+msgstr "zakázáno"
 
 #: pynicotine/plugins/core_commands/__init__.py:633
 #, python-format
@@ -5203,9 +5194,8 @@ msgid "No plugin with name \"%s\""
 msgstr "Žádný plugin s názvem \"%s\""
 
 #: pynicotine/plugins/core_commands/__init__.py:645
-#, fuzzy
 msgid "Name:"
-msgstr "Název"
+msgstr "Název:"
 
 #: pynicotine/plugins/core_commands/__init__.py:646
 #: pynicotine/gtkgui/ui/settings/plugin.ui:220
@@ -5218,22 +5208,20 @@ msgid "Created by:"
 msgstr "Vytvořil(a):"
 
 #: pynicotine/plugins/core_commands/__init__.py:648
-#, fuzzy
 msgid "Status:"
-msgstr "Stav"
+msgstr "Stav:"
 
 #: pynicotine/plugins/core_commands/__init__.py:649
-#, fuzzy
 msgid "Description:"
-msgstr "Vlastní popis"
+msgstr "Popis:"
 
 #: pynicotine/plugins/core_commands/__init__.py:664
-#, fuzzy, python-format
+#, python-format
 msgid "%(num)s installed plugin:"
 msgid_plural "%(num)s installed plugins:"
-msgstr[0] "Nainstalované pluginy:"
-msgstr[1] "Nainstalované pluginy:"
-msgstr[2] "Nainstalované pluginy:"
+msgstr[0] "%(num)s nainstalovaný plugin:"
+msgstr[1] "%(num)s nainstalované pluginy:"
+msgstr[2] "%(num)s nainstalovaných pluginů:"
 
 #: pynicotine/pluginsystem.py:443
 msgid "Loading plugin system"
@@ -5657,9 +5645,9 @@ msgid "Saved list of shared files for user '%(user)s' to %(dir)s"
 msgstr "Seznam sdílených souborů uživatele '%(user)s' uložen do %(dir)s"
 
 #: pynicotine/userbrowse.py:545
-#, fuzzy, python-format
+#, python-format
 msgid "Cannot save list of shared files to %(filename)s: %(error)s"
-msgstr "Nelze uložit obrázek do %(filename)s: %(error)s"
+msgstr "Nelze uložit seznam sdílených souborů do %(filename)s: %(error)s"
 
 #: pynicotine/userinfo.py:175
 #, python-format
@@ -5697,12 +5685,11 @@ msgstr "IP adresy uživatele"
 #: pynicotine/users.py:459
 #, python-format
 msgid "Server Announcement (%(date)s): %(message)s"
-msgstr ""
+msgstr "Oznámení serveru (%(date)s): %(message)s"
 
 #: pynicotine/users.py:463
-#, fuzzy
 msgid "Server Announcement"
-msgstr "Soulseek oznámení"
+msgstr "Oznámení serveru"
 
 #: pynicotine/users.py:478
 msgid ""
@@ -6919,7 +6906,7 @@ msgstr "Stav nepřítomnosti"
 
 #: pynicotine/gtkgui/ui/settings/network.ui:330
 msgid "Minutes of inactivity before going away (0 to disable):"
-msgstr "Minuty nečinnosti před stavem nepřítomen(a) (0 pro deaktivaci):"
+msgstr "Minuty nečinnosti před stavem nepřítomen(a) (0 pro zakázání):"
 
 #: pynicotine/gtkgui/ui/settings/network.ui:355
 msgid "Auto-reply message when away:"
