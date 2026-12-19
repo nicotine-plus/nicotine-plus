@@ -5,7 +5,7 @@
 
 # Soulseek Protocol Documentation
 
-[Last updated on November 30, 2026](https://github.com/nicotine-plus/nicotine-plus/commits/master/doc/SLSKPROTOCOL.md)
+[Last updated on December 9, 2026](https://github.com/nicotine-plus/nicotine-plus/commits/master/doc/SLSKPROTOCOL.md)
 
 Since the official Soulseek client and server is proprietary software, this
 documentation has been compiled thanks to years of reverse engineering efforts.
@@ -108,14 +108,14 @@ please report them.
 
 ### In Use
 
-| Reason            | Description                             |
-|-------------------|-----------------------------------------|
-| `INVALIDUSERNAME` | Username is invalid                     |
-| `EMPTYPASSWORD`   | Password is empty                       |
-| `INVALIDPASS`     | Password for existing user is incorrect |
-| `INVALIDVERSION`  | Client version is outdated              |
-| `SVRFULL`         | Server does not accept new connections  |
-| `SVRPRIVATE`      | Server does not accept registrations    |
+| Reason            | Description                              |
+|-------------------|------------------------------------------|
+| `EMPTYPASSWORD`   | Password is empty                        |
+| `INVALIDPASS`     | Password is incorrect for existing user  |
+| `INVALIDUSERNAME` | Username is [invalid](#invalidusername)  |
+| `INVALIDVERSION`  | Client is incompatible                   |
+| `SVRFULL`         | Server does not accept new connections   |
+| `SVRPRIVATE`      | Server does not accept new registrations |
 
 ### Obsolete
 
@@ -130,9 +130,9 @@ please report them.
 
 | Detail                                            | Comments                                |
 |---------------------------------------------------|-----------------------------------------|
-| `Nick empty.`                                     |                                         |
-| `Nick too long.`                                  | Max 30 characters allowed               |
 | `Invalid characters in nick.`                     | Only printable ASCII characters allowed |
+| `Nick empty.`                                     | Minimum 1 character required            |
+| `Nick too long.`                                  | Maximum 30 characters allowed           |
 | `No leading and trailing spaces allowed in nick.` |                                         |
 
 
@@ -200,12 +200,12 @@ please report them.
 | `User limit of x files exceeded`     | Exclusive to Nicotine+, no longer used in Nicotine+ >=3.1.1 |
 
 
-## Reserved Path Specifiers
+## Path Specifiers
 
-| Specifier | Description                                       |
-|-----------|---------------------------------------------------|
-| `\`       | Path separator, only backslash is valid           |
-| `@@abcde` | Randomized share root prefix (used by SoulseekQt) |
+| Specifier | Description    | Comments                                       |
+|-----------|----------------|------------------------------------------------|
+| `\`       | Path separator | Only backslash is valid, not prefix nor suffix |
+| `@@`      | Root prefix    | Exclusive to SoulseekQt, randomized share name |
 
 
 ## File Attribute Types
@@ -276,7 +276,7 @@ own rules for versioning.
 ### Nicotine+
 
 The project maintainer increments the minor version when adding support for
-significant network capabilities.
+significant network capabilities that are mentioned in the [release notes](https://nicotine-plus.org/NEWS.html).
 
 #### Major Version `160`
 
@@ -288,7 +288,8 @@ significant network capabilities.
 
 ### Soulseek.NET
 
-API library requires each downstream project to choose a unique `minorVersion`.
+API library requires each downstream project to choose a unique `minorVersion`
+from their [reserved range](https://github.com/jpdillingham/Soulseek.NET#reserved-minor-version-ranges).
 
 #### Major Version `170`
 
@@ -301,44 +302,46 @@ API library requires each downstream project to choose a unique `minorVersion`.
 ### Soulseek®
 
 Official client minor version only increments occasionally. It may signify
-different server functionality.
+different server functionality that may be mentioned in the [changelog](https://www.slsknet.org/news/changelog)
+or discovered by inspecting its network traffic.
 
 #### Major Version `157`
 
-| Minor Version | Release                                      |
-|---------------|----------------------------------------------|
-| `1` to `11`   | *"New Server Test"* <=12d (`INVALIDVERSION`) |
-| `17` (`0x11`) | NS 13c                                       |
-| `19` (`0x13`) | NS 13e                                       |
-| `19`          | Qt 2011-4-19 *"Public Build 1"*              |
-| `19`          | Qt 2011-5-08 *"Public Build 2"*              |
-| `100`         | Qt 2011-5-18 *"Public Build 3"*              |
-| `100`         | Qt 2011-6-14 *"Public Build 4"*              |
-| `100`         | Qt 2011-6-29 *"Public Build 5"*              |
-| `100`         | Qt 2011-7-20 *"Public Build 6"*              |
-| `100`         | Qt 2011-7-28                                 |
-| `100`         | Qt ...                                       |
-| `100`         | Qt 2023-1-15                                 |
-| `101`         | Qt 2024-2-01                                 |
-| `101`         | Qt 2026-4-30                                 |
+| Minor Version | Release                                         |
+|---------------|-------------------------------------------------|
+| `1` to `11`   | *"New Server Test"* <=12d `INVALIDVERSION`      |
+| `17` (`0x11`) | NS 13c                                          |
+| `19` (`0x13`) | NS 13e                                          |
+| `19`          | Qt 2011-4-19 *"Public Build 1"*                 |
+| `19`          | Qt 2011-5-08 *"Public Build 2"*                 |
+| `100`         | Qt 2011-5-18 *"Public Build 3"*                 |
+| `100`         | Qt 2011-6-14 *"Public Build 4"*                 |
+| `100`         | Qt 2011-6-29 *"Public Build 5"*                 |
+| `100`         | Qt 2011-7-20 *"Public Build 6"*                 |
+| `100`         | Qt 2011-7-28                                    |
+| `100`         | Qt ...                                          |
+| `100`         | Qt 2023-1-15                                    |
+| `101`         | Qt 2024-2-01                                    |
+| `101`         | Qt 2026-4-30                                    |
+| *Latest*      | [Download](https://www.slsknet.org/news/node/1) |
 
 
 # Server Messages
 
-Server messages are used by clients to interface with the server over a
-connection (TCP). In Nicotine+, these messages are defined in slskmessages.py.
+Server messages are used by clients to interface with the server over a TCP/IPv4
+connection socket. In Nicotine+, these messages are defined in slskmessages.py.
 
 If you want a Soulseek server, [Soulfind](https://github.com/soulfind-dev/soulfind)
 is an open source implementation (unrelated to the official proprietary Soulseek
 server). It handles the protocol well enough for development and testing of client
-implementations.
+implementations. In Soulfind, these messages are defined in messages.d.
 
 
 ## Server Message Format
 
-| Message Length | Code   | Message Contents |
-|----------------|--------|------------------|
-| uint32         | uint32 | ...              |
+| Message Length | Server Code | Message Contents |
+|----------------|-------------|------------------|
+| uint32         | uint32      | ...              |
 
 
 ## Server Message Codes
@@ -467,11 +470,16 @@ clients. Numbers are chosen that avoid impersonating clients with reserved
 for [Minor Versions](#minor-versions). Experimental clients may use major
 version `177` and any minor version number they choose for each project.
 
+This message can only be sent once, so a new socket must be created before
+each login attempt. Reconnections should back off for at least a few
+seconds up to a few minutes, otherwise the server may stop responding to
+the client's IP address if too many unsuccessful attempts are made.
+
 ### Sending Login Example
 
 #### Message
 
-| Data      | Message Length | Message Code  | Username Length | Username                  | Password Length | Password                  |
+| Data      | Message Length | Server Code   | Username Length | Username                  | Password Length | Password                  |
 |-----------|----------------|---------------|-----------------|---------------------------|-----------------|---------------------------|
 | **Human** | 72             | 1             | 8               | username                  | 8               | password                  |
 | **Hex**   | `48 00 00 00`  | `01 00 00 00` | `08 00 00 00`   | `75 73 65 72 6e 61 6d 65` | `08 00 00 00`   | `70 61 73 73 77 6f 72 64` |
@@ -1376,9 +1384,9 @@ sources.
   - Send
     1.  **uint32** *token*
     2.  **string** *file path*  
-        See [Reserved Path Specifiers](#reserved-path-specifiers)
+        See [Path Specifiers](#path-specifiers)
     3.  **string** *folder path*  
-        See [Reserved Path Specifiers](#reserved-path-specifiers)
+        See [Path Specifiers](#path-specifiers)
     4.  **uint64** *file size*
     5.  **uint32** *checksum*
     6.  **uint8** *unknown*
@@ -1386,9 +1394,9 @@ sources.
     1.  **string** *username*
     2.  **uint32** *token*
     3.  **string** *file path*  
-        See [Reserved Path Specifiers](#reserved-path-specifiers)
+        See [Path Specifiers](#path-specifiers)
     4.  **string** *folder path*  
-        See [Reserved Path Specifiers](#reserved-path-specifiers)
+        See [Path Specifiers](#path-specifiers)
     5.  **uint64** *file size*
     6.  **uint32** *checksum*
 
@@ -2457,15 +2465,16 @@ message is sent.
 
 # Peer Init Messages
 
-Peer init messages are used to initiate a `P`, `F` or `D` connection (TCP) to
-a peer. In Nicotine+, these messages are defined in slskmessages.py.
+Peer init messages are used to initiate a TCP/IPv4 connection socket to a peer
+for communication over `P`, `F` or `D` [Connection Types](#connection-types).
+In Nicotine+, these messages are defined in slskmessages.py.
 
 
 ## Peer Init Message Format
 
-| Message Length | Code  | Message Contents |
-|----------------|-------|------------------|
-| uint32         | uint8 | ...              |
+| Message Length | Peer Init Code | Message Contents |
+|----------------|----------------|------------------|
+| uint32         | uint8          | ...              |
 
 
 ## Peer Init Message Codes
@@ -2582,16 +2591,16 @@ See also: [Peer Connection Message Order](#modern-peer-connection-message-order)
 
 # Peer Messages
 
-Peer messages are sent to peers over a `P` connection (TCP). Only a single
-active connection to a peer is allowed. In Nicotine+, these messages are
-defined in slskmessages.py.
+Peer messages using the `P` [Connection Type](#connection-types) are exchanged
+over a TCP/IPv4 connection socket. In Nicotine+, these messages are defined in
+slskmessages.py. Only a single active connection to each peer is allowed.
 
 
 ## Peer Message Format
 
-| Message Length | Code   | Message Contents |
-|----------------|--------|------------------|
-| uint32         | uint32 | ...              |
+| Message Length | Peer Code | Message Contents |
+|----------------|-----------|------------------|
+| uint32         | uint32    | ...              |
 
 
 ## Peer Message Codes
@@ -2653,7 +2662,7 @@ A peer responds with a list of shared files after we've sent a
     1.  **uint32** *number of folders*
     2.  Iterate *number of folders*
         1.  **string** *folder path*  
-            See [Reserved Path Specifiers](#reserved-path-specifiers)
+            See [Path Specifiers](#path-specifiers)
         2.  **uint32** *number of files*
         3.  Iterate *number of files*
             1.  **uint8** *code*  
@@ -2672,7 +2681,7 @@ A peer responds with a list of shared files after we've sent a
     4.  **uint32** *number of private folders*
     5.  Iterate *number of private folders*
         1.  **string** *folder path*  
-            See [Reserved Path Specifiers](#reserved-path-specifiers)
+            See [Path Specifiers](#path-specifiers)
         2.  **uint32** *number of files*
         3.  Iterate *number of files*
             1.  **uint8** *code*  
@@ -2692,7 +2701,7 @@ A peer responds with a list of shared files after we've sent a
     2.  **uint32** *number of folders*
     3.  Iterate *number of folders*
         1.  **string** *folder path*  
-            See [Reserved Path Specifiers](#reserved-path-specifiers)
+            See [Path Specifiers](#path-specifiers)
         2.  **uint32** *number of files*
         3.  Iterate *number of files*
             1.  **uint8** *code*  
@@ -2713,7 +2722,7 @@ A peer responds with a list of shared files after we've sent a
         1.  **uint32** *number of private folders*
         2.  Iterate *number of private folders*
             1.  **string** *folder path*  
-                See [Reserved Path Specifiers](#reserved-path-specifiers)
+                See [Path Specifiers](#path-specifiers)
             2.  **uint32** *number of files*
             3.  Iterate *number of files*
                 1.  **uint8** *code*  
@@ -2766,7 +2775,7 @@ from original [FileSearch](#server-code-26), [UserSearch](#server-code-42) or
         1.  **uint8** *code*  
             Value is always `1`
         2.  **string** *file path*  
-            See [Reserved Path Specifiers](#reserved-path-specifiers)
+            See [Path Specifiers](#path-specifiers)
         3.  **uint64** *file size*
         4.  **string** *file extension* `DEPRECATED`  
             Always empty in modern clients (historically `mp3` in Soulseek NS)
@@ -2785,7 +2794,7 @@ from original [FileSearch](#server-code-26), [UserSearch](#server-code-42) or
         1.  **uint8** *code*  
             Value is always `1`
         2.  **string** *file path*  
-            See [Reserved Path Specifiers](#reserved-path-specifiers)
+            See [Path Specifiers](#path-specifiers)
         3.  **uint64** *file size*
         4.  **string** *file extension* `DEPRECATED`  
             Always empty in modern clients (historically `mp3` in Soulseek NS)
@@ -2804,7 +2813,7 @@ from original [FileSearch](#server-code-26), [UserSearch](#server-code-42) or
         1.  **uint8** *code*  
             Reject message if value is `0`
         2.  **string** *file path*  
-            See [Reserved Path Specifiers](#reserved-path-specifiers)
+            See [Path Specifiers](#path-specifiers)
         3.  **uint64** *file size*
         4.  **string** *file extension* `DEPRECATED`  
             Always empty in modern clients (historically `mp3` in Soulseek NS)
@@ -2825,7 +2834,7 @@ from original [FileSearch](#server-code-26), [UserSearch](#server-code-42) or
             1.  **uint8** *code*  
                 Reject message if value is `0`
             2.  **string** *file path*  
-                See [Reserved Path Specifiers](#reserved-path-specifiers)
+                See [Path Specifiers](#path-specifiers)
             3.  **uint64** *file size*
             4.  **string** *file extension* `DEPRECATED`  
                 Always empty in modern clients (historically `mp3` in Soulseek NS)
@@ -2914,11 +2923,11 @@ after we've sent a [FolderContentsRequest](#peer-code-36).
   - Send
     1.  **uint32** *token*
     2.  **string** *folder path*  
-        See [Reserved Path Specifiers](#reserved-path-specifiers)
+        See [Path Specifiers](#path-specifiers)
     3.  **uint32** *number of folders*
     4.  Iterate for *number of folders*
         1.  **string** *folder path*  
-            See [Reserved Path Specifiers](#reserved-path-specifiers)
+            See [Path Specifiers](#path-specifiers)
         2.  **uint32** *number of files*
         3.  Iterate *number of files*
             1.  **uint8** *code*  
@@ -2937,11 +2946,11 @@ after we've sent a [FolderContentsRequest](#peer-code-36).
     1.  zlib decompress
     2.  **uint32** *token*
     3.  **string** *folder path*  
-        See [Reserved Path Specifiers](#reserved-path-specifiers)
+        See [Path Specifiers](#path-specifiers)
     4.  **uint32** *number of folders*
     5.  Iterate for *number of folders*
         1.  **string** *folder path*  
-            See [Reserved Path Specifiers](#reserved-path-specifiers)
+            See [Path Specifiers](#path-specifiers)
         2.  **uint32** *number of files*
         3.  Iterate *number of files*
             1.  **uint8** *code*  
@@ -2994,7 +3003,7 @@ cached listing.
         See [Transfer Directions](#transfer-directions)
     2.  **uint32** *token*
     3.  **string** *file path*  
-        See [Reserved Path Specifiers](#reserved-path-specifiers)
+        See [Path Specifiers](#path-specifiers)
     4.  If direction == 1 (upload)
         1.  **uint64** *file size*
   - Receive
@@ -3002,7 +3011,7 @@ cached listing.
         See [Transfer Directions](#transfer-directions)
     2.  **uint32** *token*
     3.  **string** *file path*  
-        See [Reserved Path Specifiers](#reserved-path-specifiers)
+        See [Path Specifiers](#path-specifiers)
     4.  If direction == 1 (upload)
         1.  **uint64** *file size*
 
@@ -3077,10 +3086,10 @@ We either accept the upload request, or tell the reason for rejecting it.
 
   - Send
     1.  **string** *file path*  
-        See [Reserved Path Specifiers](#reserved-path-specifiers)
+        See [Path Specifiers](#path-specifiers)
   - Receive
     1.  **string** *file path*  
-        See [Reserved Path Specifiers](#reserved-path-specifiers)
+        See [Path Specifiers](#path-specifiers)
 
 
 ## Peer Code 43
@@ -3095,10 +3104,10 @@ send a [TransferRequest](#peer-code-40) to us.
 
   - Send
     1.  **string** *file path*  
-        See [Reserved Path Specifiers](#reserved-path-specifiers)
+        See [Path Specifiers](#path-specifiers)
   - Receive
     1.  **string** *file path*  
-        See [Reserved Path Specifiers](#reserved-path-specifiers)
+        See [Path Specifiers](#path-specifiers)
 
 
 ## Peer Code 44
@@ -3111,11 +3120,11 @@ The peer replies with the upload queue placement of the requested file.
 
   - Send
     1.  **string** *file path*  
-        See [Reserved Path Specifiers](#reserved-path-specifiers)
+        See [Path Specifiers](#path-specifiers)
     2.  **uint32** *place*
   - Receive
     1.  **string** *file path*  
-        See [Reserved Path Specifiers](#reserved-path-specifiers)
+        See [Path Specifiers](#path-specifiers)
     2.  **uint32** *place*
 
 
@@ -3137,10 +3146,10 @@ further attempts if a particular reason exists such as a persistent error.
 
   - Send
     1.  **string** *file path*  
-        See [Reserved Path Specifiers](#reserved-path-specifiers)
+        See [Path Specifiers](#path-specifiers)
   - Receive
     1.  **string** *file path*  
-        See [Reserved Path Specifiers](#reserved-path-specifiers)
+        See [Path Specifiers](#path-specifiers)
 
 
 ## Peer Code 50
@@ -3155,12 +3164,12 @@ downloads list of the recipient and they shall abort.
 
   - Send
     1.  **string** *file path*  
-        See [Reserved Path Specifiers](#reserved-path-specifiers)
+        See [Path Specifiers](#path-specifiers)
     2.  **string** *reason*  
         See [Transfer Rejection Reasons](#transfer-rejection-reasons)
   - Receive
     1.  **string** *file path*  
-        See [Reserved Path Specifiers](#reserved-path-specifiers)
+        See [Path Specifiers](#path-specifiers)
     2.  **string** *reason*  
         See [Transfer Rejection Reasons](#transfer-rejection-reasons)
 
@@ -3175,10 +3184,10 @@ This message is sent when asking for the upload queue placement of a file.
 
   - Send
     1.  **string** *file path*  
-        See [Reserved Path Specifiers](#reserved-path-specifiers)
+        See [Path Specifiers](#path-specifiers)
   - Receive
     1.  **string** *file path*  
-        See [Reserved Path Specifiers](#reserved-path-specifiers)
+        See [Path Specifiers](#path-specifiers)
 
 
 ## Peer Code 52
@@ -3199,9 +3208,10 @@ This message is sent to inform a peer about an upload attempt initiated by us.
 
 # File Messages
 
-File messages are sent to peers over a `F` connection (TCP), and do not have
-messages codes associated with them.
-
+File messages using the `F` [Connection Type](#connection-types) are sent to
+sequentially transfer raw file data to peers over a TCP/IPv4 connection socket,
+and do not have message codes associated with them. Only a single active file
+transfer to each peer is allowed at any one time.
 
 ## File Connection Message Format
 
@@ -3298,16 +3308,18 @@ again from the beginning at offset 0 if another attempt is necessary.
 
 # Distributed Messages
 
-Distributed messages are sent to peers over a `D` connection (TCP), and are
-used for the distributed search network. Only a single active connection to a
-peer is allowed. In Nicotine+, these messages are defined in slskmessages.py.
+Distributed messages using the `D` [Connection Type](#connection-types) are
+exchanged between peers over a TCP/IPv4 connection socket, and are used for
+distributing search requests on the network. Legacy clients do not understand
+these messages. In Nicotine+, these messages are defined in slskmessages.py.
+Only a single active connection to each peer is allowed.
 
 
 ## Distributed Message Format
 
-| Message Length | Code  | Message Contents |
-|----------------|-------|------------------|
-| uint32         | uint8 | ...              |
+| Message Length | Distributed Code | Message Contents |
+|----------------|------------------|------------------|
+| uint32         | uint8            | ...              |
 
 
 ## Distributed Message Codes
@@ -3350,7 +3362,7 @@ root/level information becomes our actual parent Some clients, such as
 Soulseek NS and earlier Nicotine+ versions, adopt a parent as soon as it sends
 the branch root/level information instead.
 
-Identifier is always the code point of ASCII character 1 (49). We reject
+Identifier is always the code point of ASCII character "1" (49). We reject
 messages that use any other value.
 
 ### Data Order
@@ -3359,7 +3371,7 @@ messages that use any other value.
     -   *Raw Message*
   - Receive
     1.  **uint32** *identifier*  
-        Value is always the code point of ASCII character 1 (`49`)
+        Value is always the code point of ASCII character "1" (`49`)
     2.  **string** *username*
     3.  **uint32** *token*
     4.  **string** *search term*

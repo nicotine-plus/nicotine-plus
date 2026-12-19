@@ -784,6 +784,11 @@ class Login(ServerMessage):
     major versions. Downstream projects have their own rules for minor
     versions. Experimental clients may use major version `177` and any minor
     version number they choose for each project.
+
+    This message can only be sent once, so a new socket must be created before
+    each login attempt. Reconnections should back off for at least a few
+    seconds up to a few minutes, otherwise the server may stop responding to
+    the client's IP address if too many unsuccessful attempts are made.
     """
 
     CODE = 1
@@ -4098,7 +4103,7 @@ class DistribSearch(DistribMessage):
     such as Soulseek NS and earlier Nicotine+ versions, adopt a parent as soon
     as it sends the branch root/level information instead.
 
-    Identifier is always the code point of ASCII character 1 (49). We reject
+    Identifier is always the code point of ASCII character "1" (49). We reject
     messages that use any other value.
     """
 
