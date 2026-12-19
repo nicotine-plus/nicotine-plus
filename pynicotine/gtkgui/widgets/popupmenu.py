@@ -540,7 +540,7 @@ class UserPopupMenu(PopupMenu):
         self.popup_menu_private_rooms.populate_private_rooms()
         self.popup_menu_private_rooms.update_model()
 
-        self.actions[_("P_lugin Actions")].set_enabled(bool(self.popup_menu_plugin_actions.items))
+        self.actions[_("Plugin A_ctions")].set_enabled(bool(self.popup_menu_plugin_actions.items))
         self.actions[_("Private Rooms")].set_enabled(bool(self.popup_menu_private_rooms.items))
         self.editing = False
 
