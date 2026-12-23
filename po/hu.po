@@ -6,8 +6,8 @@ msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-12-08 22:50+0200\n"
-"PO-Revision-Date: 2026-09-25 23:05+0000\n"
-"Last-Translator: Szia Tomi <sziatomi01@gmail.com>\n"
+"PO-Revision-Date: 2026-12-23 00:51+0000\n"
+"Last-Translator: Szia Tomi <sziatomi@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Hungarian <https://hosted.weblate.org/projects/nicotine-plus/"
 "nicotine-plus/hu/>\n"
 "Language: hu\n"
@@ -15,7 +15,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
-"X-Generator: Weblate 2026.10.dev0\n"
+"X-Generator: Weblate 2027.1.0.dev0\n"
 
 #: data/org.nicotine_plus.Nicotine.desktop.in:4
 msgid "Soulseek Client"
@@ -2555,28 +2555,28 @@ msgid "Reset Filters"
 msgstr "Szűrők alaphelyzetbe"
 
 #: pynicotine/gtkgui/dialogs/wishlist.py:197
-#, fuzzy, python-format
+#, python-format
 msgid "Custom Filters Active (%(num)s Enabled)"
 msgid_plural "Custom Filters Active (%(num)s Enabled)"
-msgstr[0] "Saját szűrők (%(num)s aktív)"
-msgstr[1] "Saját szűrők (%(num)s aktív)"
+msgstr[0] "Aktív saját szűrők (%(num)s engedélyezve)"
+msgstr[1] "Az aktív saját szűrők (%(num)s engedélyezve)"
 
 #: pynicotine/gtkgui/dialogs/wishlist.py:222
 #: pynicotine/plugins/core_commands/__init__.py:312
 #: pynicotine/plugins/core_commands/__init__.py:561
 #: pynicotine/plugins/core_commands/__init__.py:652
 #: pynicotine/plugins/core_commands/__init__.py:672
-#, fuzzy, python-format
+#, python-format
 msgid "• %(item)s"
-msgstr "• %(filter)s %(value)s"
+msgstr "• %(item)s"
 
 #: pynicotine/gtkgui/dialogs/wishlist.py:222
 #: pynicotine/plugins/core_commands/__init__.py:561
 #: pynicotine/plugins/core_commands/__init__.py:652
 #: pynicotine/plugins/core_commands/__init__.py:672
-#, fuzzy, python-format
+#, python-format
 msgid "%(field)s %(value)s"
-msgstr "• %(filter)s %(value)s"
+msgstr "%(field)s %(value)s"
 
 #: pynicotine/gtkgui/dialogs/wishlist.py:261
 msgid "Add Wishes"
@@ -2603,11 +2603,11 @@ msgid "Default filters"
 msgstr "Alapértelmezett szűrők"
 
 #: pynicotine/gtkgui/dialogs/wishlist.py:303
-#, fuzzy, python-format
+#, python-format
 msgid "Custom filters (%(num)s enabled)"
 msgid_plural "Custom filters (%(num)s enabled)"
-msgstr[0] "Saját szűrők (%(num)s aktív)"
-msgstr[1] "Saját szűrők (%(num)s aktív)"
+msgstr[0] "Saját szűrők (%(num)s engedélyezve)"
+msgstr[1] "A saját szűrők (%(num)s engedélyezve)"
 
 #: pynicotine/gtkgui/dialogs/wishlist.py:310
 msgid "Edit Wish"
@@ -3091,11 +3091,11 @@ msgid "_Result Filters"
 msgstr "Szűrők _eredménye"
 
 #: pynicotine/gtkgui/search.py:1347
-#, fuzzy, python-format
+#, python-format
 msgid "%(num)s Filter Enabled"
 msgid_plural "%(num)s Filters Enabled"
-msgstr[0] "%(num)s kiválasztott fájl"
-msgstr[1] "%(num)s kiválasztott fájl"
+msgstr[0] "%(num)s engedélyezett szűrő"
+msgstr[1] "%(num)s szűrő engedélyezve"
 
 #: pynicotine/gtkgui/search.py:1401
 msgid "Add Wi_sh"
@@ -3343,7 +3343,7 @@ msgstr ""
 "meg semmit, vagy a fájlokat privát módon osztja meg."
 
 #: pynicotine/gtkgui/userbrowse.py:621
-#, fuzzy, python-format
+#, python-format
 msgid "Failed to load shares from disk: %(error)s"
 msgstr "A megosztások betöltése a merevlemezről nem sikerült: %(error)s"
 
@@ -3533,7 +3533,7 @@ msgstr "Jogosultság adása"
 
 #: pynicotine/gtkgui/widgets/dialogs.py:308
 msgid "_Dismiss"
-msgstr ""
+msgstr "_Elutasítás"
 
 #: pynicotine/gtkgui/widgets/dialogs.py:501
 msgid "_Yes"
@@ -3542,7 +3542,7 @@ msgstr "_Igen"
 #: pynicotine/gtkgui/widgets/dialogs.py:535
 #: pynicotine/gtkgui/ui/dialogs/preferences.ui:27
 msgid "_OK"
-msgstr "_OK"
+msgstr "_Rendben"
 
 #: pynicotine/gtkgui/widgets/filechooser.py:25
 msgid "Select a File"
@@ -3681,14 +3681,12 @@ msgid "Send message…"
 msgstr "Üzenet küldése…"
 
 #: pynicotine/gtkgui/widgets/textentry.py:25
-#, fuzzy
 msgid "Run command…"
-msgstr "Beépített parancsok"
+msgstr "Parancs futtatása…"
 
 #: pynicotine/gtkgui/widgets/textentry.py:72
-#, fuzzy
 msgid "Command Help"
-msgstr "Parancs"
+msgstr "Parancssúgó"
 
 #: pynicotine/gtkgui/widgets/textentry.py:441
 msgid "Find Previous Match"
@@ -5073,34 +5071,31 @@ msgid "Search a user's shared files"
 msgstr "Keresés egy felhasználó megosztott fájljaiban"
 
 #: pynicotine/plugins/core_commands/__init__.py:261
-#, fuzzy
 msgid "Manage plugin"
 msgstr "Bővítmények kezelése"
 
 #: pynicotine/plugins/core_commands/__init__.py:268
-#, fuzzy
 msgid "List installed plugins"
-msgstr "Telepített bővítmények:"
+msgstr "Telepített bővítmények listája"
 
 #: pynicotine/plugins/core_commands/__init__.py:293
-#, fuzzy, python-format
+#, python-format
 msgid "%(num)s available command:"
 msgid_plural "%(num)s available commands:"
-msgstr[0] "Az elérhető parancs:"
-msgstr[1] "Az elérhető %(num)s parancs listája:"
+msgstr[0] "%(num)s elérhető parancs:"
+msgstr[1] "Az elérhető %(num)s parancs:"
 
 #: pynicotine/plugins/core_commands/__init__.py:301
-#, fuzzy, python-format
+#, python-format
 msgid "%(num)s available command matching \"%(query)s\":"
 msgid_plural "%(num)s available commands matching \"%(query)s\":"
-msgstr[0] "A „%(query)s” kifejezésnek megfelelő elérhető parancs:"
-msgstr[1] ""
-"A „%(query)s” kifejezésnek megfelelő %(num)s elérhető parancs listája:"
+msgstr[0] "A „%(query)s” kifejezésnek megfelelő %(num)s elérhető parancs:"
+msgstr[1] "A „%(query)s” kifejezésnek megfelelő %(num)s elérhető parancs listája:"
 
 #: pynicotine/plugins/core_commands/__init__.py:312
-#, fuzzy, python-format
+#, python-format
 msgid "%(field)s  -  %(value)s"
-msgstr "• %(filter)s %(value)s"
+msgstr "%(field)s  -  %(value)s"
 
 #: pynicotine/plugins/core_commands/__init__.py:318
 #, python-format
@@ -5150,28 +5145,29 @@ msgstr "%s mellőzése visszavonva"
 
 #: pynicotine/plugins/core_commands/__init__.py:543
 #: pynicotine/plugins/core_commands/__init__.py:582
-#, fuzzy
 msgid "public"
-msgstr "Nyilvános"
+msgstr "nyilvános"
 
 #: pynicotine/plugins/core_commands/__init__.py:544
 #: pynicotine/plugins/core_commands/__init__.py:583
-#, fuzzy
 msgid "buddy"
-msgstr "Barát"
+msgstr "barát"
 
 #: pynicotine/plugins/core_commands/__init__.py:545
 #: pynicotine/plugins/core_commands/__init__.py:584
-#, fuzzy
 msgid "trusted"
-msgstr "Megbízható"
+msgstr "megbízható"
 
 #: pynicotine/plugins/core_commands/__init__.py:554
 #, python-format
 msgid "%(num)s share with \"%(permission_level)s\" permission level:"
 msgid_plural "%(num)s shares with \"%(permission_level)s\" permission level:"
 msgstr[0] ""
+"%(num)s megosztás amely hozzáférési jogosultságszintje \"%(permission_level)"
+"s\":"
 msgstr[1] ""
+"%(num)s megosztás amelyek hozzáférési jogosultságszintje \"%"
+"(permission_level)s\":"
 
 #: pynicotine/plugins/core_commands/__init__.py:575
 #, python-format
@@ -5179,12 +5175,13 @@ msgid "Cannot share inaccessible folder \"%s\""
 msgstr "Nem lehet megosztani az elérhetetlen mappát „%s”"
 
 #: pynicotine/plugins/core_commands/__init__.py:578
-#, fuzzy, python-format
+#, python-format
 msgid ""
 "Added share \"%(virtual_name)s\" with \"%(permission_level)s\" permission "
 "level (rescan required)"
 msgstr ""
-"%(group_name)s „%(virtual_name)s” megosztás hozzáadva (újrakeresés szükséges)"
+"„%(virtual_name)s” megosztás „%(permission_level)s” hozzáférési "
+"jogosultságszinttel hozzá lett adva (újrakeresés szükséges)"
 
 #: pynicotine/plugins/core_commands/__init__.py:594
 #, python-format
@@ -5197,19 +5194,16 @@ msgid "Removed share \"%s\" (rescan required)"
 msgstr "„%s” megosztás eltávolítva (újrakeresés szükséges)"
 
 #: pynicotine/plugins/core_commands/__init__.py:620
-#, fuzzy
 msgid "enabled"
-msgstr "Engedélyezve"
+msgstr "engedélyezett"
 
 #: pynicotine/plugins/core_commands/__init__.py:623
-#, fuzzy
 msgid "failed"
-msgstr "Sikertelen"
+msgstr "sikertelen"
 
 #: pynicotine/plugins/core_commands/__init__.py:625
-#, fuzzy
 msgid "disabled"
-msgstr "_Tiltás"
+msgstr "letiltott"
 
 #: pynicotine/plugins/core_commands/__init__.py:633
 #, python-format
@@ -5217,9 +5211,8 @@ msgid "No plugin with name \"%s\""
 msgstr "Nincs „%s” nevű bővítmény"
 
 #: pynicotine/plugins/core_commands/__init__.py:645
-#, fuzzy
 msgid "Name:"
-msgstr "Név"
+msgstr "Név:"
 
 #: pynicotine/plugins/core_commands/__init__.py:646
 #: pynicotine/gtkgui/ui/settings/plugin.ui:220
@@ -5232,21 +5225,19 @@ msgid "Created by:"
 msgstr "Készítette:"
 
 #: pynicotine/plugins/core_commands/__init__.py:648
-#, fuzzy
 msgid "Status:"
-msgstr "Állapot"
+msgstr "Állapot:"
 
 #: pynicotine/plugins/core_commands/__init__.py:649
-#, fuzzy
 msgid "Description:"
-msgstr "Önleírás"
+msgstr "Leírás:"
 
 #: pynicotine/plugins/core_commands/__init__.py:664
-#, fuzzy, python-format
+#, python-format
 msgid "%(num)s installed plugin:"
 msgid_plural "%(num)s installed plugins:"
-msgstr[0] "Telepített bővítmények:"
-msgstr[1] "Telepített bővítmények:"
+msgstr[0] "%(num)s bővítmény telepítve:"
+msgstr[1] "%(num)s telepített bővítmény:"
 
 #: pynicotine/pluginsystem.py:443
 msgid "Loading plugin system"
@@ -5686,9 +5677,9 @@ msgstr ""
 "%(user)s felhasználó által megosztott fájlok listája ide lett mentve: %(dir)s"
 
 #: pynicotine/userbrowse.py:545
-#, fuzzy, python-format
+#, python-format
 msgid "Cannot save list of shared files to %(filename)s: %(error)s"
-msgstr "A kép nem menthető a(z) %(filename)s fájlba: %(error)s"
+msgstr "%(filename)s fájlba nem menthető a megosztott fájlok listája: %(error)s"
 
 #: pynicotine/userinfo.py:175
 #, python-format
@@ -5726,12 +5717,11 @@ msgstr "Felhasználó IP-címe"
 #: pynicotine/users.py:459
 #, python-format
 msgid "Server Announcement (%(date)s): %(message)s"
-msgstr ""
+msgstr "A kiszolgáló közleménye (%(date)s): %(message)s"
 
 #: pynicotine/users.py:463
-#, fuzzy
 msgid "Server Announcement"
-msgstr "Soulseek bejelentés"
+msgstr "Kiszolgálói közlemény"
 
 #: pynicotine/users.py:478
 msgid ""
