@@ -188,7 +188,7 @@ def encode_path(path: str, prefix: bool = True) -> bytes:
 
 
 def human_duration_approx(seconds: float) -> str:
-    """Returns a string for an approximatation of any amount of time in a
+    """Returns a string for an approximation of any amount of time in a
     sensible unit of measurement, for use where precision isn't required."""
 
     seconds = int(seconds)
@@ -432,7 +432,7 @@ def execute_command(command: str, replacement: str | None = None, background: bo
         if returnoutput:
             from pynicotine.logfacility import log
             log.add("Yikes, I was asked to return output but I'm also asked to launch "
-                    "the process in the background. returnoutput gets precedent.")
+                    "the process in the background. returnoutput takes precedence.")
         else:
             background = True
 
@@ -578,7 +578,8 @@ def _open_path(path: str | None, is_folder: bool = False, create_folder: bool = 
             else:
                 protocol = None
 
-            protocol_command = protocol_handlers.get(protocol)
+            if protocol is not None:
+                protocol_command = protocol_handlers.get(protocol)
 
         if not os.path.exists(path_encoded):
             if create_folder:
@@ -766,7 +767,7 @@ def strace(function: Callable[P, T]) -> Callable[P, T]:
 
     def newfunc(*args: P.args, **kwargs: P.kwargs) -> T:
         name = function.__name__
-        arguments = ', '.join(repr(x) for x in (*args, *kwargs.values()))
+        arguments = ", ".join(repr(x) for x in (*args, *kwargs.values()))
 
         log.add(f"{name}({arguments})")
         retvalue = function(*args, **kwargs)
