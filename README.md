@@ -13,8 +13,8 @@ peer-to-peer network.
 
 Share files, chat, and find people with similar interests. Nicotine+
 is user-friendly, fast, free, and open source. It provides features
-and refinements that focus on usability, while remaining fully
-compatible with other Soulseek clients.
+and refinements that focus on usability, while remaining compatible
+with other Soulseek clients.
 
 Nicotine+ is written in Python, and uses GTK for its graphical user
 interface.
