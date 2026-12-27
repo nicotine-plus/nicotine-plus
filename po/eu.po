@@ -6,8 +6,8 @@ msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-12-08 22:50+0200\n"
-"PO-Revision-Date: 2023-07-25 18:31+0000\n"
-"Last-Translator: Anonymous <noreply@weblate.org>\n"
+"PO-Revision-Date: 2026-12-27 14:51+0000\n"
+"Last-Translator: su tokia <su@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Basque <https://hosted.weblate.org/projects/nicotine-plus/"
 "nicotine-plus/eu/>\n"
 "Language: eu\n"
@@ -15,7 +15,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
-"X-Generator: Weblate 5.0-dev\n"
+"X-Generator: Weblate 2027.1.0.dev0\n"
 
 #: data/org.nicotine_plus.Nicotine.desktop.in:4
 #, fuzzy
@@ -50,6 +50,10 @@ msgid ""
 "that focus on usability, while remaining fully compatible with other "
 "Soulseek clients."
 msgstr ""
+"Artxiboak partekatu, txateatu eta aurkitu zure antzeko interesak duen "
+"jendea. Nicotine+ erabiltzeko erraza da, azkarra, doakoa eta kode irekikoa. "
+"Erabilgarritasuna ardatz duten ezaugarriak eta hobekuntzak dakartza, beti "
+"ere beste Soulseek bezeroekin guztiz bateragarria."
 
 #: data/org.nicotine_plus.Nicotine.metainfo.xml.in:30
 #: data/org.nicotine_plus.Nicotine.metainfo.xml.in:46
@@ -330,7 +334,10 @@ msgstr "Ezin izan da '%(tempfile)s' '%(file)s' ra eraman: %(error)s"
 msgid "%(num)s download filter contains an invalid regular expression"
 msgid_plural "%(num)s download filters contain invalid regular expressions"
 msgstr[0] ""
+"%(num)s deskargatze iragazkiak balio ez duen adierazpen erregularra dauka"
 msgstr[1] ""
+"%(num)s deskargatze iragazkiek balio ez duten adierazpen erregularrak "
+"dauzkate"
 
 #: pynicotine/downloads.py:451
 #, fuzzy, python-format
@@ -392,7 +399,7 @@ msgstr "Deskarga abiarazita: %(user)s erabiltzailea, %(file)s fitxategia"
 #: pynicotine/gtkgui/__init__.py:47
 #, python-format
 msgid "%s is not supported on this operating system"
-msgstr ""
+msgstr "%s ez du sostengurik sistema eragile honetan"
 
 #: pynicotine/gtkgui/__init__.py:68 pynicotine/gtkgui/__init__.py:77
 #, fuzzy, python-format
@@ -516,7 +523,7 @@ msgstr "Ziur Nicotine+ -tik irten nahi duzula?"
 
 #: pynicotine/gtkgui/application.py:570
 msgid "Wait for uploads to finish"
-msgstr ""
+msgstr "Itxaron kargatzeak bukatu arte"
 
 #: pynicotine/gtkgui/application.py:572
 #, fuzzy
@@ -588,7 +595,7 @@ msgstr "_Behartu berriro eskaneatzea"
 
 #: pynicotine/gtkgui/application.py:631
 msgid "Room Invitation Rejected"
-msgstr ""
+msgstr "Gelarako Gonbidapena Ezeztua"
 
 #: pynicotine/gtkgui/application.py:632
 #, python-format
