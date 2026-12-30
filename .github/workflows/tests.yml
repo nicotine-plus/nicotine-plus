@@ -497,7 +497,7 @@ jobs:
           persist-credentials: false
 
       - name: Set up OpenIndiana
-        uses: cross-platform-actions/action@d0208878c8ad5dff3f3c9cf5574aa8a4c95802ce
+        uses: cross-platform-actions/action@db61eca8a6cb4d8310b1822dc596b86eac820d4e # v1.9.0
         with:
           operating_system: openindiana
           version: '2026.10.30'
