@@ -236,7 +236,7 @@ jobs:
 
       - name: Install dependencies
         run: |
-          urpmi --auto-update
+          urpmi.update -a
           urpmi --auto fonts-ttf-dejavu gettext gtk4.0 lib64gtk-gir4.0 python3-build python3-gobject \
             python3-setuptools python3-wheel
 
