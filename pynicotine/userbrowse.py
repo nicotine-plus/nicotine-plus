@@ -151,7 +151,9 @@ class UserBrowse:
             return
 
         del self.users[username]
-        core.send_message_to_network_thread(RemoveAllowedResponse(SharedFileListResponse, username))
+        core.send_message_to_network_thread(
+            RemoveAllowedResponse(msg_class=SharedFileListResponse, response_id=username)
+        )
         core.users.unwatch_user(username, context="userbrowse")
         events.emit("user-browse-remove-user", username)
 
@@ -585,8 +587,9 @@ class UserBrowse:
             browsed_user.num_files = num_files
             browsed_user.shared_size = shared_size
 
-        core.send_message_to_network_thread(RemoveAllowedResponse(SharedFileListResponse, username))
-
+        core.send_message_to_network_thread(
+            RemoveAllowedResponse(msg_class=SharedFileListResponse, response_id=username)
+        )
         core.pluginhandler.user_stats_notification(username, stats={
             "avgspeed": None,
             "files": num_files,

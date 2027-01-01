@@ -190,7 +190,9 @@ class UserInfo:
 
         for msg in msgs:
             if isinstance(msg, UserInfoRequest):
-                core.send_message_to_network_thread(RemoveAllowedResponse(UserInfoResponse, username))
+                core.send_message_to_network_thread(
+                    RemoveAllowedResponse(msg_class=UserInfoResponse, response_id=username)
+                )
                 events.emit("user-info-failed", username, is_offline)
                 break
 
@@ -212,4 +214,5 @@ class UserInfo:
         core.send_message_to_peer(username, response_msg)
 
     def _user_info_response(self, msg: UserInfoResponse) -> None:
-        core.send_message_to_network_thread(RemoveAllowedResponse(UserInfoResponse, msg.username))
+        core.send_message_to_network_thread(
+            RemoveAllowedResponse(msg_class=UserInfoResponse, response_id=msg.username))
