@@ -1888,7 +1888,7 @@ class NetworkThread(Thread):
 
         self._pending_peer_conns.pop(init, None)
 
-        if pierce_token is None:
+        if pierce_token is None and init.target_username != self._login_username:
             # Send an indirect connection request to the user as well. Note that we
             # deviate from SoulseekQt's behavior intentionally. It sends the indirect
             # connection request (ConnectToPeer) at the same time as the user address
