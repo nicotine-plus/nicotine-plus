@@ -33,12 +33,13 @@ from pynicotine.slskmessages import (
     Login,
     RemoveAllowedResponse,
     RoomSearch,
+    ServerDisconnect,
     UserSearch,
     UserStatus,
     WishlistInterval,
     WishlistSearch,
     increment_token,
-    initial_token
+    initial_token,
 )
 from pynicotine.utils import (
     TRANSLATE_PUNCTUATION,
@@ -46,7 +47,7 @@ from pynicotine.utils import (
     human_duration_approx,
     humanize,
     load_file,
-    write_file_and_backup
+    write_file_and_backup,
 )
 
 
@@ -73,7 +74,7 @@ class SearchRequest:
     excluded_words: list[str]
     mode: SearchMode
     room: str | None = None
-    users: list[str] = field(default_factory=list)
+    users: list[str] = field(default_factory=list[str])
 
 
 @dataclass(slots=True, eq=False, kw_only=True)
@@ -82,7 +83,7 @@ class WishSearchRequest(SearchRequest):
     filter_mode: ResultFilterMode | str
     time_added: int
     custom_filters: ResultFilters | None = None
-    ignored_users: set[str] = field(default_factory=set)
+    ignored_users: set[str] = field(default_factory=set[str])
     is_ignored: bool = True
     mode: SearchMode = field(init=False, default=SearchMode.WISHLIST)
 
@@ -164,13 +165,13 @@ class Search:
     def __init__(self):
 
         self.searches: dict[int, SearchRequest] = {}
-        self.excluded_phrases = []
-        self.wishlist = {}
+        self.excluded_phrases: list[str] = []
+        self.wishlist: dict[str, WishSearchRequest] = {}
         self.wishlist_file_path = os.path.join(config.data_folder_path, "wishlist.json")
         self.wishlist_interval = 0
 
         self._token = initial_token()
-        self._own_tokens = set()
+        self._own_tokens: set[int] = set()
         self._allow_saving_wishlist = False
         self._wishlist_timer_id = None
 
@@ -207,10 +208,9 @@ class Search:
             return
 
         if not config.sections["searches"]["search_results"]:
-            log.add_search(("Search responses disabled in preferences, ignoring search "
-                            "requests from other users"))
+            log.add_search("Search responses disabled in preferences, ignoring search requests from other users")
 
-    def _server_disconnect(self, _msg) -> None:
+    def _server_disconnect(self, _msg: ServerDisconnect) -> None:
 
         self.excluded_phrases.clear()
         self._own_tokens.clear()
@@ -223,12 +223,12 @@ class Search:
     @staticmethod
     def _load_wishlist_file(wishlist_file: str):
 
-        wishlist_file = encode_path(wishlist_file)
+        wishlist_file_encoded = encode_path(wishlist_file)
 
-        if not os.path.isfile(wishlist_file):
+        if not os.path.isfile(wishlist_file_encoded):
             return []
 
-        with open(wishlist_file, encoding="utf-8") as handle:
+        with open(wishlist_file_encoded, encoding="utf-8") as handle:
             return json.load(handle)
 
     def _load_wishlist_filters(self, loaded_filters: list[str, bool]) -> ResultFilters | None:
@@ -401,17 +401,18 @@ class Search:
 
         self.add_allowed_token(token)
 
-        if search.mode in {SearchMode.GLOBAL, SearchMode.WISHLIST}:
-            self._send_global_search_request(search)
+        match search.mode:
+            case SearchMode.GLOBAL | SearchMode.WISHLIST:
+                self._send_global_search_request(search)
 
-        elif search.mode == SearchMode.ROOMS:
-            self._send_rooms_search_request(search)
+            case SearchMode.ROOMS:
+                self._send_rooms_search_request(search)
 
-        elif search.mode == SearchMode.BUDDIES:
-            self._send_buddies_search_request(search)
+            case SearchMode.BUDDIES:
+                self._send_buddies_search_request(search)
 
-        elif search.mode == SearchMode.USER:
-            self._send_peer_search_request(search)
+            case SearchMode.USER:
+                self._send_peer_search_request(search)
 
     def remove_search(self, token: int) -> None:
 
@@ -435,7 +436,7 @@ class Search:
     def show_search(self, token: int) -> None:
         events.emit("show-search", token)
 
-    def add_wish(self, wish, auto_search: bool = True) -> None:
+    def add_wish(self, wish: str, auto_search: bool = True) -> None:
 
         if not wish:
             return
@@ -449,7 +450,7 @@ class Search:
 
         events.emit("add-wish", wish, search)
 
-    def rename_wish(self, current_wish, new_wish) -> None:
+    def rename_wish(self, current_wish: str, new_wish: str) -> None:
 
         search = self.wishlist.pop(current_wish, None)
 
@@ -501,7 +502,7 @@ class Search:
 
         events.emit("update-wish-filters", wish, search)
 
-    def set_custom_filters_enabled(self, wish, enabled) -> int:
+    def set_custom_filters_enabled(self, wish: str, enabled: bool) -> int:
 
         num_enabled_filters = 0
         search = self.wishlist.get(wish)
@@ -552,7 +553,7 @@ class Search:
 
         search.ignored_users.clear()
 
-    def remove_wish(self, wish) -> None:
+    def remove_wish(self, wish: str) -> None:
 
         if wish not in self.wishlist:
             return
@@ -564,7 +565,7 @@ class Search:
 
         events.emit("remove-wish", wish)
 
-    def is_wish(self, wish) -> bool:
+    def is_wish(self, wish: str) -> bool:
         return wish in self.wishlist
 
     def _add_search(self, token: int, search_term: str, mode: SearchMode, room=None, users=None) -> SearchRequest:
@@ -609,10 +610,10 @@ class Search:
 
         return search
 
-    def _sanitize_search_term(self, search_term: str):
+    def _sanitize_search_term(self, search_term: str) -> tuple[str, str, list[str], list[str]]:
 
-        included_words = []
-        excluded_words = []
+        included_words: list[str] = []
+        excluded_words: list[str] = []
         search_term = search_term_transmitted = search_term.strip()
 
         try:
@@ -628,7 +629,7 @@ class Search:
 
         # Remove certain special characters from search term
         # SoulseekQt doesn't seem to send search results if such characters are included (July 7, 2020)
-        search_term_words_transmitted = []
+        search_term_words_transmitted: list[str] = []
 
         excluded_char = "-"
         partial_char = "*"
@@ -685,41 +686,42 @@ class Search:
 
         search_term = search_term.strip()
 
-        if mode == SearchMode.GLOBAL:
-            feedback = core.pluginhandler.outgoing_global_search_event(search_term)
+        match mode:
+            case SearchMode.GLOBAL:
+                feedback = core.pluginhandler.outgoing_global_search_event(search_term)
 
-            if feedback is not None:
-                search_term = feedback[0]
+                if feedback is not None:
+                    search_term = feedback[0]
 
-        elif mode == SearchMode.ROOMS:
-            if not room:
-                room = next(iter(config.defaults["server"]["autojoin"]), None)
+            case SearchMode.ROOMS:
+                if not room:
+                    room = next(iter(config.defaults["server"]["autojoin"]), None)
 
-            feedback = core.pluginhandler.outgoing_room_search_event(room, search_term)
+                feedback = core.pluginhandler.outgoing_room_search_event(room, search_term)
 
-            if feedback is not None:
-                room, search_term = feedback
+                if feedback is not None:
+                    room, search_term = feedback
 
-        elif mode == SearchMode.BUDDIES:
-            feedback = core.pluginhandler.outgoing_buddy_search_event(search_term)
+            case SearchMode.BUDDIES:
+                feedback = core.pluginhandler.outgoing_buddy_search_event(search_term)
 
-            if feedback is not None:
-                search_term = feedback[0]
+                if feedback is not None:
+                    search_term = feedback[0]
 
-        elif mode == SearchMode.USER:
-            if not users:
-                users = [core.users.login_username or config.sections["server"]["login"]]
+            case SearchMode.USER:
+                if not users:
+                    users = [core.users.login_username or config.sections["server"]["login"]]
 
-            feedback = core.pluginhandler.outgoing_user_search_event(users, search_term)
+                feedback = core.pluginhandler.outgoing_user_search_event(users, search_term)
 
-            if feedback is not None:
-                users, search_term = feedback
+                if feedback is not None:
+                    users, search_term = feedback
 
-        elif mode == SearchMode.WISHLIST:
-            feedback = core.pluginhandler.outgoing_wishlist_search_event(search_term)
+            case SearchMode.WISHLIST:
+                feedback = core.pluginhandler.outgoing_wishlist_search_event(search_term)
 
-            if feedback is not None:
-                search_term = feedback[0]
+                if feedback is not None:
+                    search_term = feedback[0]
 
         return search_term, room, users
 
@@ -881,7 +883,7 @@ class Search:
 
     def _append_file_info(self, file_list: list[FileInfo], fileinfo: FileInfo) -> None:
 
-        file_path = cast(str, fileinfo[0])
+        file_path = cast("str", fileinfo[0])
         file_path_lower = file_path.lower()
         excluded_phrase = next((phrase for phrase in self.excluded_phrases if phrase in file_path_lower), None)
 
@@ -897,7 +899,7 @@ class Search:
         file_list.append(fileinfo)
 
     def _create_file_info_list(
-        self, results, max_results, permission_level
+        self, results, max_results: int, permission_level: PermissionLevel
     ) -> tuple[int, list[FileInfo], list[FileInfo]]:
         """Given a list of file indices, retrieve the file information for each index."""
 
