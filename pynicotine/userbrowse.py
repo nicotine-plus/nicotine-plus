@@ -556,7 +556,7 @@ class UserBrowse:
             return
 
         for msg in msgs:
-            if isinstance(msg, (SharedFileListRequest, SharedFileListResponse)):
+            if isinstance(msg, SharedFileListRequest):
                 core.send_message_to_network_thread(
                     RemoveAllowedResponse(msg_class=SharedFileListResponse, response_id=username)
                 )

@@ -189,7 +189,7 @@ class UserInfo:
             return
 
         for msg in msgs:
-            if isinstance(msg, (UserInfoRequest, UserInfoResponse)):
+            if isinstance(msg, UserInfoRequest):
                 core.send_message_to_network_thread(RemoveAllowedResponse(UserInfoResponse, username))
                 events.emit("user-info-failed", username, is_offline)
                 break
