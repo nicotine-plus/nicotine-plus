@@ -617,7 +617,7 @@ class NetworkThread(Thread):
         # No direct connection was established, give up
         events.emit_main_thread(
             "peer-connection-error", username=username, conn_type=conn_type,
-            msgs=init.outgoing_msgs[:], is_offline=False
+            msgs=init.outgoing_msgs[:], is_offline=(self._server_conn is None)
         )
         init.outgoing_msgs.clear()
         self._username_init_msgs.pop((conn_type, username), None)
