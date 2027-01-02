@@ -3306,7 +3306,9 @@ class SharedFileListResponse(PeerMessage):
     private_folders: list[tuple[str, list[SharedFile]]] = field(
         default_factory=list[tuple[str, list[SharedFile]]], repr=False
     )
-    unknown: int | None = None
+    unused: list[tuple[int, str]] = field(
+        default_factory=list[tuple[int, str]], repr=False
+    )
 
     permission_level: int | None = field(default=None, repr=False)
     cached_response: bytes | None = field(default=None, repr=False)
@@ -3347,7 +3349,7 @@ class SharedFileListResponse(PeerMessage):
                 msg += pack_string(folder_path)
                 msg += shares[folder_path]
 
-        msg += pack_uint32(self.unknown or 0)
+        msg += pack_uint32(0)  # Always empty list to ensure client compaibility
         msg += pack_uint32(num_private_folders)
 
         for shares in private_share_groups:
@@ -3378,8 +3380,13 @@ class SharedFileListResponse(PeerMessage):
         if len(msg.public_folders) > 1:
             msg.public_folders.sort(key=itemgetter(0))
 
-        if parser.has_remaining_content():
-            msg.unknown = parser.unpack_uint32()
+        if not parser.has_remaining_content():
+            return msg
+
+        msg.unused = [
+            (parser.unpack_uint32(), parser.unpack_string())
+            for _ in range(parser.unpack_uint32())
+        ]
 
         if not parser.has_remaining_content():
             return msg
@@ -3441,9 +3448,11 @@ class FileSearchResponse(PeerMessage):
     slot_available: bool
     upload_speed: int
     num_queued_uploads: int
-    unknown: int | None = None
     public_files: list[SharedFile] = field(default_factory=list[SharedFile], repr=False)
     private_files: list[SharedFile] = field(default_factory=list[SharedFile], repr=False)
+    unused: list[tuple[int, str]] = field(
+        default_factory=list[tuple[int, str]], repr=False
+    )
 
     public_shares: list[FileInfo] = field(default_factory=list["FileInfo"], repr=False)
     private_shares: list[FileInfo] = field(default_factory=list["FileInfo"], repr=False)
@@ -3460,7 +3469,7 @@ class FileSearchResponse(PeerMessage):
         msg += pack_bool(self.slot_available)
         msg += pack_uint32(self.upload_speed)
         msg += pack_uint32(self.num_queued_uploads)
-        msg += pack_uint32(self.unknown or 0)
+        msg += pack_uint32(0)  # Always empty list to ensure client compaibility
         msg += pack_uint32(len(self.private_shares))
 
         for fileinfo in self.private_shares:
@@ -3509,7 +3518,10 @@ class FileSearchResponse(PeerMessage):
         msg.num_queued_uploads = parser.unpack_uint32()
 
         if parser.has_remaining_content():
-            msg.unknown = parser.unpack_uint32()
+            msg.unused = [
+                (parser.unpack_uint32(), parser.unpack_string())
+                for _ in range(parser.unpack_uint32())
+            ]
 
         if parser.has_remaining_content():
             msg.private_files = parser.unpack_files()

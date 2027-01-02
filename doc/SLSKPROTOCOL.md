@@ -5,7 +5,7 @@
 
 # Soulseek Protocol Documentation
 
-[Last updated on November 30, 2026](https://github.com/nicotine-plus/nicotine-plus/commits/master/doc/SLSKPROTOCOL.md)
+[Last updated on January 2, 2027](https://github.com/nicotine-plus/nicotine-plus/commits/master/doc/SLSKPROTOCOL.md)
 
 Since the official Soulseek client and server is proprietary software, this
 documentation has been compiled thanks to years of reverse engineering efforts.
@@ -2667,10 +2667,13 @@ A peer responds with a list of shared files after we've sent a
                 1.  **uint32** *attribute code*  
                     See [File Attribute Types](#file-attribute-types)
                 2.  **uint32** *attribute value*
-    3.  **uint32** *unknown* `OBSOLETE`  
-        Value is always `0`
-    4.  **uint32** *number of private folders*
-    5.  Iterate *number of private folders*
+    3.  **uint32** *number of pairs* `OBSOLETE`  
+        Unused, must be empty for compatibility with all clients
+    4.  Iterate for *number of pairs*
+        1.  **uint32** *key* `OBSOLETE`
+        2.  **string** *value* `OBSOLETE`
+    5.  **uint32** *number of private folders*
+    6.  Iterate *number of private folders*
         1.  **string** *folder path*  
             See [Reserved Path Specifiers](#reserved-path-specifiers)
         2.  **uint32** *number of files*
@@ -2686,7 +2689,7 @@ A peer responds with a list of shared files after we've sent a
                 1.  **uint32** *attribute code*  
                     See [File Attribute Types](#file-attribute-types)
                 2.  **uint32** *attribute value*
-    6. zlib compress
+    7. zlib compress
   - Receive
     1.  zlib decompress
     2.  **uint32** *number of folders*
@@ -2706,9 +2709,11 @@ A peer responds with a list of shared files after we've sent a
                 1.  **uint32** *attribute code*  
                     See [File Attribute Types](#file-attribute-types)
                 2.  **uint32** *attribute value*
-    4.  Optional (not sent by older Nicotine+ versions)
-        1.  **uint32** *unknown* `OBSOLETE`  
-            Value is always `0`
+    4.  Optional (not sent by all clients)
+        1.  **uint32** *number of pairs* `OBSOLETE`
+        2.  Iterate for *number of pairs*
+            1.  **uint32** *key* `OBSOLETE`
+            2.  **string** *value* `OBSOLETE`
     5.  Optional (not sent by Soulseek NS)
         1.  **uint32** *number of private folders*
         2.  Iterate *number of private folders*
@@ -2778,10 +2783,13 @@ from original [FileSearch](#server-code-26), [UserSearch](#server-code-42) or
     5.  **bool** *slot available*
     6.  **uint32** *upload speed*
     7.  **uint32** *number of queued uploads*
-    8.  **uint32** *unknown* `OBSOLETE`  
-        Value is always `0`
-    9.  **uint32** *number of privately shared results*
-    10. Iterate for *number of privately shared results*
+    8.  **uint32** *number of pairs* `OBSOLETE`  
+        Unused, must be empty for compatibility with all clients
+    9.  Iterate for *number of pairs*
+        1.  **uint32** *key* `OBSOLETE`
+        2.  **string** *value* `OBSOLETE`
+    10.  **uint32** *number of privately shared results*
+    11. Iterate for *number of privately shared results*
         1.  **uint8** *code*  
             Value is always `1`
         2.  **string** *file path*  
@@ -2794,7 +2802,7 @@ from original [FileSearch](#server-code-26), [UserSearch](#server-code-42) or
             1.  **uint32** *attribute code*  
                 See [File Attribute Types](#file-attribute-types)
             2.  **uint32** *attribute value*
-    11. zlib compress
+    12. zlib compress
   - Receive
     1.  zlib decompress
     2.  **string** *username*
@@ -2816,9 +2824,11 @@ from original [FileSearch](#server-code-26), [UserSearch](#server-code-42) or
     6.  **bool** *slot available*
     7.  **uint32** *upload speed*
     8.  **uint32** *number of queued uploads*
-    9.  Optional (not sent by older Nicotine+ versions)
-        1.  **uint32** *unknown* `OBSOLETE`  
-            Value is always `0`
+    9.  Optional (not sent by all clients)
+        1.  **uint32** *number of pairs* `OBSOLETE`
+        2.  Iterate for *number of pairs*
+            1.  **uint32** *key* `OBSOLETE`
+            2.  **string** *value* `OBSOLETE`
     10. Optional (not sent by Soulseek NS)
         1.  **uint32** *number of privately shared results*
         2.  Iterate for *number of privately shared results*
