@@ -701,6 +701,13 @@ class TreeView:
     def grab_focus(self):
         self.widget.grab_focus()
 
+    def reset_sort_column(self):
+
+        self._sort_column = self._default_sort_column
+        self._sort_type = self._default_sort_type
+
+        self.model.set_sort_column_id(self._sort_column, self._sort_type)
+
     def clear(self):
 
         self.widget.set_model(None)
@@ -852,11 +859,7 @@ class TreeView:
                 previous_column = column
 
     def on_reset_sort_column(self, *_args):
-
-        self._sort_column = self._default_sort_column
-        self._sort_type = self._default_sort_type
-
-        self.model.set_sort_column_id(self._sort_column, self._sort_type)
+        self.reset_sort_column()
         self.save_columns()
 
     def on_reset_column_widths(self, *_args):

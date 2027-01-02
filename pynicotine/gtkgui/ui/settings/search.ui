@@ -463,16 +463,38 @@
         <property name="spacing">12</property>
         <property name="visible">True</property>
         <child>
-          <object class="GtkLabel">
-            <property name="halign">start</property>
-            <property name="label" translatable="yes">Network Searches</property>
-            <property name="selectable">True</property>
+          <object class="GtkBox">
+            <property name="spacing">12</property>
             <property name="visible">True</property>
-            <property name="wrap">True</property>
-            <property name="xalign">0</property>
-            <style>
-              <class name="heading"/>
-            </style>
+            <child>
+              <object class="GtkLabel">
+                <property name="halign">start</property>
+                <property name="label" translatable="yes">Network Searches</property>
+                <property name="selectable">True</property>
+                <property name="visible">True</property>
+                <property name="xalign">0</property>
+                <style>
+                  <class name="heading"/>
+                </style>
+              </object>
+            </child>
+            <child>
+              <object class="GtkButton">
+                <property name="action-name">app.search-inspector</property>
+                <property name="tooltip-text" translatable="yes">Incoming Searches</property>
+                <property name="visible">True</property>
+                <child>
+                  <object class="GtkImage">
+                    <property name="icon-name">view-reveal-symbolic</property>
+                    <property name="visible">True</property>
+                  </object>
+                </child>
+                <style>
+                  <class name="circular"/>
+                  <class name="image-button"/>
+                </style>
+              </object>
+            </child>
           </object>
         </child>
         <child>
