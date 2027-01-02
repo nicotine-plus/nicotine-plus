@@ -249,13 +249,14 @@ class NetworkPage:
 
     def on_log_in_as(self, *_args, username=None, error=None):
 
-        message = ""
+        message = error
 
-        if error:
-            message += error + "\n\n"
-
-        message += _("Enter a username and password to log in as. If the user does not exist,"
-                     " a new account will be registered.")
+        if not error:
+            message = (
+                _("Enter a username and password to log in as. If the user does not exist, a new account "
+                  "will be registered.") + "\n\n" +
+                _("Usernames are case-sensitive and can only contain letters (A-Z), numbers and spaces.")
+            )
 
         if not username:
             username = core.users.login_username or config.sections["server"]["login"]

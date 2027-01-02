@@ -196,7 +196,7 @@
             </child>
             <child>
               <object class="GtkLabel">
-                <property name="label" translatable="yes">If your desired username is already taken, you will be prompted to change it.</property>
+                <property name="label" translatable="yes">Usernames are case-sensitive and can only contain letters (A-Z), numbers and spaces.</property>
                 <property name="max-width-chars">60</property>
                 <property name="selectable">True</property>
                 <property name="visible">True</property>

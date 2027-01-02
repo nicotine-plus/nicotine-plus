@@ -317,8 +317,8 @@ class FastConfigure(Dialog):
 
         elif self.invalid_username:
             self.invalid_username_password_label.set_label(
-                _("Username %s is invalid, please choose a different one. Usernames can only contain letters "
-                  "(A-Z), numbers and spaces.") % config.sections["server"]["login"])
+                _("Username %s is invalid, please choose a different one. Usernames are case-sensitive and can "
+                  "only contain letters (A-Z), numbers and spaces.") % config.sections["server"]["login"])
 
         self.invalid_username_password_label.set_visible(change_account)
 

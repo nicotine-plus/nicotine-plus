@@ -40,17 +40,7 @@
           </object>
         </child>
         <child>
-          <object class="GtkLabel">
-            <property name="label" translatable="yes">Log in to an existing Soulseek account or create a new one. Usernames are case-sensitive and unique.</property>
-            <property name="selectable">True</property>
-            <property name="visible">True</property>
-            <property name="wrap">True</property>
-            <property name="xalign">0</property>
-          </object>
-        </child>
-        <child>
           <object class="GtkBox">
-            <property name="margin-top">6</property>
             <property name="orientation">vertical</property>
             <property name="visible">True</property>
             <child>
