@@ -2668,7 +2668,7 @@ A peer responds with a list of shared files after we've sent a
                     See [File Attribute Types](#file-attribute-types)
                 2.  **uint32** *attribute value*
     3.  **uint32** *number of pairs* `OBSOLETE`  
-        Unused, must be empty for compatibility with all clients
+        Unused, must be empty (`0`) for compatibility with all clients
     4.  Iterate for *number of pairs*
         1.  **uint32** *key* `OBSOLETE`
         2.  **string** *value* `OBSOLETE`
@@ -2784,7 +2784,7 @@ from original [FileSearch](#server-code-26), [UserSearch](#server-code-42) or
     6.  **uint32** *upload speed*
     7.  **uint32** *number of queued uploads*
     8.  **uint32** *number of pairs* `OBSOLETE`  
-        Unused, must be empty for compatibility with all clients
+        Unused, must be empty (`0`) for compatibility with all clients
     9.  Iterate for *number of pairs*
         1.  **uint32** *key* `OBSOLETE`
         2.  **string** *value* `OBSOLETE`
