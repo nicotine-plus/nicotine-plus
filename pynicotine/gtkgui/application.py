@@ -74,13 +74,14 @@ class Application:
 
         self.window = None
         self.about = None
+        self.chat_history = None
         self.fast_configure = None
-        self.preferences = None
+        self.file_properties = None
         self.plugin_menu = None
         self.plugin_settings = None
-        self.chat_history = None
+        self.preferences = None
         self.room_list = None
-        self.file_properties = None
+        self.search_inspector = None
         self.shortcuts = None
         self.statistics = None
         self.wishlist = None
@@ -167,6 +168,7 @@ class Application:
             ("message-downloading-users", self.on_message_downloading_users, None, False),
             ("message-buddies", self.on_message_buddies, None, False),
             ("wishlist", self.on_wishlist, None, True),
+            ("search-inspector", self.on_search_inspector, None, True),
             ("personal-profile", self.on_personal_profile, None, True),
             ("configure-shares", self.on_configure_shares, None, True),
             ("configure-ignored-users", self.on_configure_ignored_users, None, True),
@@ -896,6 +898,14 @@ class Application:
     def on_improve_translations(*_args):
         open_uri(pynicotine.__translations_url__)
 
+    def on_about(self, *_args):
+
+        if self.about is None:
+            from pynicotine.gtkgui.dialogs.about import About
+            self.about = About(self)
+
+        self.about.present()
+
     def on_wishlist(self, *_args):
 
         if self.wishlist is None:
@@ -904,13 +914,8 @@ class Application:
 
         self.wishlist.present()
 
-    def on_about(self, *_args):
-
-        if self.about is None:
-            from pynicotine.gtkgui.dialogs.about import About
-            self.about = About(self)
-
-        self.about.present()
+    def on_search_inspector(self, *_args):
+        self.search_inspector.present()
 
     def on_chatroom_notification_activated(self, _action, room_variant):
 
@@ -1202,11 +1207,13 @@ class Application:
 
         from pynicotine.gtkgui.dialogs.chathistory import ChatHistory
         from pynicotine.gtkgui.dialogs.roomlist import RoomList
+        from pynicotine.gtkgui.dialogs.searchinspector import SearchInspector
         from pynicotine.gtkgui.mainwindow import MainWindow
 
         self.window = MainWindow(self)
         self.chat_history = ChatHistory(self)
         self.room_list = RoomList(self)
+        self.search_inspector = SearchInspector(self)
 
         core.start()
 
@@ -1266,11 +1273,14 @@ class Application:
         if self.about is not None:
             self.about.destroy()
 
+        if self.chat_history is not None:
+            self.chat_history.destroy()
+
         if self.fast_configure is not None:
             self.fast_configure.destroy()
 
-        if self.preferences is not None:
-            self.preferences.destroy()
+        if self.file_properties is not None:
+            self.file_properties.destroy()
 
         if self.plugin_menu is not None:
             self.plugin_menu.destroy()
@@ -1278,14 +1288,14 @@ class Application:
         if self.plugin_settings is not None:
             self.plugin_settings.destroy()
 
-        if self.chat_history is not None:
-            self.chat_history.destroy()
+        if self.preferences is not None:
+            self.preferences.destroy()
 
         if self.room_list is not None:
             self.room_list.destroy()
 
-        if self.file_properties is not None:
-            self.file_properties.destroy()
+        if self.search_inspector is not None:
+            self.search_inspector.destroy()
 
         if self.shortcuts is not None:
             self.shortcuts.destroy()
